@@ -274,7 +274,7 @@ export function CommunityModal({
               title="Đổi Pet đại diện"
               className="flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 font-extrabold text-sky-800 hover:bg-sky-100"
             >
-              <span className="h-5 w-5">
+              <span className="inline-block h-5 w-5 shrink-0">
                 <PetAvatar petId={activePetId} theme={theme} />
               </span>
               <span>{myPet.badgeEmoji}</span>
