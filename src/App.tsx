@@ -14,6 +14,7 @@ import {
   Star,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { FlashcardView } from './components/FlashcardView'
@@ -28,7 +29,7 @@ import { VoiceSelectorModal } from './components/VoiceSelectorModal'
 import { WritingView } from './components/WritingView'
 import { THEMES } from './data/themes'
 import { useLearningProgress } from './hooks/useLearningProgress'
-import { playCuteSfx } from './utils/audio'
+import { playCuteSfx, subscribeAudioStatus, type AudioStatus } from './utils/audio'
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'Trang chủ', icon: Home },
@@ -61,6 +62,17 @@ export function App() {
 
   const [guideOpen, setGuideOpen] = useState<boolean>(() => !progress.hasSeenGuide)
   const [voiceModalOpen, setVoiceModalOpen] = useState(false)
+  const [audioErrorMsg, setAudioErrorMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    return subscribeAudioStatus((status: AudioStatus) => {
+      if (status.state === 'error' && status.message) {
+        setAudioErrorMsg(status.message)
+      } else if (status.state === 'speaking') {
+        setAudioErrorMsg(null)
+      }
+    })
+  }, [])
 
   const handleCloseGuide = () => {
     setGuideOpen(false)
@@ -328,6 +340,33 @@ export function App() {
           onSelectPreset={setVoicePreset}
           onSelectCustomVoice={setCustomVoice}
         />
+      )}
+
+      {audioErrorMsg && (
+        <div
+          role="alert"
+          className="animate-pop-in fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-sm items-start gap-2.5 rounded-2xl border-2 border-rose-200 bg-white/95 p-3.5 text-xs font-bold text-rose-900 shadow-lg sm:inset-x-auto sm:right-4 xl:bottom-5"
+        >
+          <span className="flex-1 leading-relaxed">{audioErrorMsg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setAudioErrorMsg(null)
+              setVoiceModalOpen(true)
+            }}
+            className="shrink-0 rounded-xl bg-sky-500 px-2.5 py-1 font-extrabold text-white"
+          >
+            Chọn giọng
+          </button>
+          <button
+            type="button"
+            aria-label="Đóng thông báo lỗi âm thanh"
+            onClick={() => setAudioErrorMsg(null)}
+            className="shrink-0 text-slate-400 hover:text-slate-700"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       )}
 
       {/* Footer */}

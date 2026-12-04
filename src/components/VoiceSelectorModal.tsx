@@ -1,12 +1,15 @@
-import { CheckCircle2, Info, Mic, Sparkles, Volume2, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info, Mic, Sparkles, Volume2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ThemeId } from '../data/themes'
 import {
+  getAudioStatus,
   getChineseVoices,
   playCuteSfx,
   resolveVoiceConfig,
   speakChinese,
+  subscribeAudioStatus,
   VOICE_PRESETS,
+  type AudioStatus,
   type ChineseVoiceInfo,
   type VoicePresetId,
 } from '../utils/audio'
@@ -42,9 +45,11 @@ export function VoiceSelectorModal({
   const [voices, setVoices] = useState<ChineseVoiceInfo[]>(() => getChineseVoices())
   const [sampleIdx, setSampleIdx] = useState(0)
   const [showRobotic, setShowRobotic] = useState(false)
+  const [audioStatus, setAudioStatus] = useState<AudioStatus>(() => getAudioStatus())
 
   useEffect(() => {
     if (!open) return
+    const unsub = subscribeAudioStatus(setAudioStatus)
     const refresh = () => setVoices(getChineseVoices())
     refresh()
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -54,10 +59,12 @@ export function VoiceSelectorModal({
       }
       window.addEventListener('keydown', onKeyDown)
       return () => {
+        unsub()
         window.speechSynthesis.removeEventListener('voiceschanged', refresh)
         window.removeEventListener('keydown', onKeyDown)
       }
     }
+    return () => unsub()
   }, [open, onClose])
 
   if (!open) return null
@@ -123,15 +130,11 @@ export function VoiceSelectorModal({
             mood="happy"
             size="sm"
             theme={theme}
-            message={
-              resolved.voiceInfo
-                ? `Đang dùng giọng: ${resolved.voiceInfo.name} (${genderLabel(resolved.voiceInfo.gender)} • ${resolved.voiceInfo.regionLabel})`
-                : 'Đang dùng giọng tiếng Trung mặc định của trình duyệt'
-            }
+            message={`Đang dùng giọng: ${resolved.displayLabel}`}
             subMessage={
               resolved.usedPitchFallbackForMale
-                ? 'Thiết bị chưa cài giọng nam bản xứ nên đã hạ tông trầm ấm tự động 🎧'
-                : 'Web đã tự động tránh các giọng robot cổ (Eddy, Flo...) để nghe tự nhiên hơn!'
+                ? 'Đã tích hợp âm thanh trực tiếp (hạ tông trầm ấm) để chạy mượt trên mọi trình duyệt 🎧'
+                : 'Âm thanh phát trực tiếp từ bộ giọng chuẩn tích hợp — luôn hoạt động kể cả khi trình duyệt không có TTS!'
             }
           />
 
@@ -157,10 +160,17 @@ export function VoiceSelectorModal({
               onClick={() => speakChinese(sampleText, 0.92)}
               className="btn-sky inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold"
             >
-              <Volume2 className="h-3.5 w-3.5" />
-              Nghe thử giọng hiện tại
+              <Volume2 className={`h-3.5 w-3.5 ${audioStatus.state === 'speaking' ? 'animate-pulse' : ''}`} />
+              {audioStatus.state === 'speaking' ? 'Đang phát...' : 'Nghe thử giọng hiện tại'}
             </button>
           </div>
+
+          {audioStatus.state === 'error' && audioStatus.message && (
+            <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+              <span>{audioStatus.message}</span>
+            </div>
+          )}
 
           {/* 4 Quick Voice Presets */}
           <div className="space-y-2.5">
