@@ -5,15 +5,15 @@ import {
   ChevronRight,
   Flame,
   Gamepad2,
+  Mic,
   Music,
   PenTool,
   Sparkles,
-  Volume2,
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ThemeId } from '../data/themes'
-import { playCuteSfx } from '../utils/audio'
+import { playCuteSfx, speakChinese, VOICE_PRESETS, type VoicePresetId } from '../utils/audio'
 import { ColoredPinyin } from './ColoredPinyin'
 import type { AppTab } from './HomeView'
 import { MascotTieuLam, type MascotMood } from './MascotTieuLam'
@@ -24,8 +24,11 @@ interface OnboardingGuideProps {
   open: boolean
   theme: ThemeId
   soundEnabled: boolean
+  voicePreset: VoicePresetId
   onClose: () => void
   onChangeTheme: (theme: ThemeId) => void
+  onSelectVoicePreset: (preset: Exclude<VoicePresetId, 'custom'>) => void
+  onOpenVoiceSelector: () => void
   onStartTab: (tab: AppTab, topicId?: string) => void
 }
 
@@ -44,8 +47,8 @@ const STEP_MASCOT: { mood: MascotMood; message: string; subMessage: string }[] =
   },
   {
     mood: 'excited',
-    message: 'Màu chữ Pinyin chính là gợi ý 4 thanh điệu trong tiếng Trung đó!',
-    subMessage: 'Thử bấm nút Nghe bên dưới để làm quen âm thanh nhé~',
+    message: 'Màu chữ Pinyin là gợi ý 4 thanh điệu — và bạn còn đổi được nhiều chất giọng nữa!',
+    subMessage: 'Thử bấm chọn giọng & nghe mẫu ngay bên dưới nhé~',
   },
   {
     mood: 'cheering',
@@ -103,8 +106,11 @@ export function OnboardingGuide({
   open,
   theme,
   soundEnabled,
+  voicePreset,
   onClose,
   onChangeTheme,
+  onSelectVoicePreset,
+  onOpenVoiceSelector,
   onStartTab,
 }: OnboardingGuideProps) {
   const [step, setStep] = useState(0)
@@ -277,23 +283,68 @@ export function OnboardingGuide({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 {TONE_LEGEND.map((item) => (
                   <div
                     key={item.tone}
-                    className={`rounded-2xl border-2 px-3.5 py-2.5 ${item.cls}`}
+                    className={`rounded-2xl border-2 px-3 py-2 ${item.cls}`}
                   >
-                    <div className="text-sm font-black">{item.label}</div>
-                    <div className="text-xs font-bold text-slate-700">{item.desc}</div>
+                    <div className="text-xs font-black sm:text-sm">{item.label}</div>
+                    <div className="text-[11px] font-bold text-slate-700">{item.desc}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-white px-3.5 py-2.5 text-xs font-bold text-sky-700">
-                <Volume2 className="h-4 w-4 shrink-0 text-sky-500" />
-                <span>
-                  Bạn có thể bật/tắt màu thanh điệu hoặc ẩn Pinyin để tự kiểm tra trí nhớ ở phần Thẻ nhớ & Sổ tay.
-                </span>
+              {/* How to change voice + Live Quick Voice Picker */}
+              <div className="rounded-2xl border-2 border-sky-200 bg-sky-50/70 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black text-sky-900">
+                    <Mic className="h-3.5 w-3.5 text-sky-500" />
+                    Cách đổi giọng đọc (thử ngay tại đây):
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playCuteSfx('click', soundEnabled)
+                      onClose()
+                      onOpenVoiceSelector()
+                    }}
+                    className="rounded-xl border border-sky-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-50"
+                  >
+                    Mở bảng giọng đầy đủ 🎙️
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {VOICE_PRESETS.map((preset) => {
+                    const active = voicePreset === preset.id
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          playCuteSfx('click', soundEnabled)
+                          onSelectVoicePreset(preset.id)
+                          speakChinese('你好，我是小蓝！', 0.92, undefined, undefined, {
+                            preset: preset.id,
+                            voiceURI: null,
+                          })
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition ${
+                          active ? 'btn-sky' : 'btn-cloud'
+                        }`}
+                      >
+                        <span>{preset.emoji}</span>
+                        <span>{preset.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <p className="text-[11px] font-bold leading-relaxed text-sky-700">
+                  Mọi lúc đang học, chỉ cần bấm biểu tượng <strong>Micro (🎙️)</strong> trên thanh trên cùng,
+                  nút <strong>Giọng</strong> ở Trang chủ hoặc <strong>Đổi giọng</strong> trong Thẻ nhớ / Phát âm / Sổ tay để đổi giữa giọng nữ, giọng dễ thương, giọng nam trầm ấm hoặc giọng Đài Loan.
+                </p>
               </div>
             </div>
           )}

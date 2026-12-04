@@ -323,8 +323,11 @@ export function App() {
           open={guideOpen}
           theme={progress.theme}
           soundEnabled={progress.soundEnabled}
+          voicePreset={progress.voicePreset}
           onClose={handleCloseGuide}
           onChangeTheme={setTheme}
+          onSelectVoicePreset={setVoicePreset}
+          onOpenVoiceSelector={handleOpenVoiceSelector}
           onStartTab={(tab, topicId) => handleNavigate(tab, topicId)}
         />
       )}
