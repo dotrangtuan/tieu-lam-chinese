@@ -71,9 +71,9 @@ export function ThemeSwitcher({
         title="Đổi giao diện theo mùa lễ hội"
         aria-expanded={open}
         aria-label={`Đổi giao diện (hiện tại: ${current.name})`}
-        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-sky-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-sky-700 transition hover:bg-sky-50"
+        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-sky-200 bg-white px-2 py-1 text-xs font-extrabold text-sky-700 transition hover:bg-sky-50 sm:px-2.5 sm:py-1.5"
       >
-        <Palette className="h-3.5 w-3.5 text-sky-500" />
+        <Palette className="hidden h-3.5 w-3.5 text-sky-500 sm:inline" />
         <span className="text-sm leading-none">{current.emoji}</span>
       </button>
 

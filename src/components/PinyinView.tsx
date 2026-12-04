@@ -279,6 +279,7 @@ export function PinyinView({ progress, onAddXp, onOpenVoiceSelector }: PinyinVie
             mood="happy"
             size="sm"
             theme={progress.theme}
+            petId={progress.petId}
             message={`Âm "${activeSoundTip.symbol}" (ví dụ: ${activeSoundTip.sampleHanzi} - ${activeSoundTip.samplePinyin})`}
             subMessage={activeSoundTip.viTip}
           />

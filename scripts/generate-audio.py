@@ -20,6 +20,16 @@ def collect_texts() -> list[str]:
         for m in re.finditer(r"hanzi:\s*'([^']+)'", content):
             texts.add(m.group(1).strip())
 
+    # Extract chineseName from pets.ts
+    pets_content = (ROOT / "src/data/pets.ts").read_text(encoding="utf-8")
+    for m in re.finditer(r"chineseName:\s*'([^']+)'", pets_content):
+        texts.add(m.group(1).strip())
+
+    # Extract Chinese lines from community.ts
+    comm_content = (ROOT / "src/data/community.ts").read_text(encoding="utf-8")
+    for m in re.finditer(r"(?:hanzi|chineseText):\s*'([^']+)'", comm_content):
+        texts.add(m.group(1).strip())
+
     # Extract sampleHanzi & hanzi from pinyin.ts
     pinyin_content = (ROOT / "src/data/pinyin.ts").read_text(encoding="utf-8")
     for m in re.finditer(r"(?:sampleHanzi|hanzi):\s*'([^']+)'", pinyin_content):

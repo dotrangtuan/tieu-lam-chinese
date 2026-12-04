@@ -18,6 +18,7 @@ import { MascotTieuLam } from './MascotTieuLam'
 interface VoiceSelectorModalProps {
   open: boolean
   theme: ThemeId
+  petId: string
   soundEnabled: boolean
   voicePreset: VoicePresetId
   voiceURI: string | null
@@ -35,6 +36,7 @@ const SAMPLE_PHRASES = [
 export function VoiceSelectorModal({
   open,
   theme,
+  petId,
   soundEnabled,
   voicePreset,
   voiceURI,
@@ -130,6 +132,7 @@ export function VoiceSelectorModal({
             mood="happy"
             size="sm"
             theme={theme}
+            petId={petId}
             message={`Đang dùng giọng: ${resolved.displayLabel}`}
             subMessage={
               resolved.usedPitchFallbackForMale

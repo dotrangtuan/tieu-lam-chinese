@@ -1,10 +1,24 @@
-import { BookOpen, Flame, Gamepad2, HelpCircle, Mic, PenTool, Sparkles, Star, Trophy } from 'lucide-react'
+import {
+  BookOpen,
+  Flame,
+  Gamepad2,
+  HelpCircle,
+  MessageCircle,
+  Mic,
+  PawPrint,
+  PenTool,
+  Sparkles,
+  Star,
+  Trophy,
+} from 'lucide-react'
 import { useState } from 'react'
 import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
+import { getPetById, PETS } from '../data/pets'
 import { THEMES, type ThemeId } from '../data/themes'
 import { DAILY_XP_GOAL, getLevelInfo, type LearningProgress } from '../hooks/useLearningProgress'
 import { playCuteSfx, VOICE_PRESETS } from '../utils/audio'
 import { ColoredPinyin } from './ColoredPinyin'
+import type { CommunityTab } from './CommunityModal'
 import { MascotTieuLam } from './MascotTieuLam'
 import { SpeakButton } from './SpeakButton'
 import { ThemeSwitcher } from './ThemeSwitcher'
@@ -13,10 +27,13 @@ export type AppTab = 'home' | 'flashcards' | 'quiz' | 'writing' | 'pinyin' | 'no
 
 interface HomeViewProps {
   progress: LearningProgress
+  totalOnlineLearners: number
   onNavigate: (tab: AppTab, topicId?: string, wordId?: string) => void
   onChangeTheme: (theme: ThemeId) => void
   onOpenGuide: () => void
   onOpenVoiceSelector: () => void
+  onOpenPetSelector: () => void
+  onOpenCommunity: (tab?: CommunityTab) => void
 }
 
 function getWordOfTheDay() {
@@ -29,10 +46,13 @@ const WORD_OF_THE_DAY = getWordOfTheDay()
 
 export function HomeView({
   progress,
+  totalOnlineLearners,
   onNavigate,
   onChangeTheme,
   onOpenGuide,
   onOpenVoiceSelector,
+  onOpenPetSelector,
+  onOpenCommunity,
 }: HomeViewProps) {
   const [quoteIdx, setQuoteIdx] = useState(0)
 
@@ -40,7 +60,8 @@ export function HomeView({
   const dailyPct = Math.min(100, Math.round((progress.dailyXp / DAILY_XP_GOAL) * 100))
   const wordOfTheDay = WORD_OF_THE_DAY
   const activeTheme = THEMES[progress.theme]
-  const activeQuotes = activeTheme.encouragements
+  const activePet = getPetById(progress.petId)
+  const activeQuotes = [activePet.greeting, ...activeTheme.encouragements]
   const currentQuote = activeQuotes[quoteIdx % activeQuotes.length]
   const activePresetLabel =
     VOICE_PRESETS.find((v) => v.id === progress.voicePreset)?.name || 'Giọng tùy chọn'
@@ -59,12 +80,23 @@ export function HomeView({
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-4">
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-1 text-xs font-extrabold text-sky-600">
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                 <span>{activeTheme.badgeText}</span>
               </span>
-              <h1 className="mt-2.5 font-[family-name:var(--font-display)] text-2xl font-black tracking-tight text-sky-950 sm:text-3xl">
+              <button
+                type="button"
+                onClick={() => onOpenCommunity('learners')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 transition hover:bg-emerald-100"
+              >
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                <span>{totalOnlineLearners} người đang học trực tuyến</span>
+              </button>
+            </div>
+
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-2xl font-black tracking-tight text-sky-950 sm:text-3xl">
                 {activeTheme.heroGreeting}
               </h1>
               <p className="mt-1 text-xs font-bold text-sky-700/85 sm:text-sm">
@@ -72,14 +104,17 @@ export function HomeView({
               </p>
             </div>
 
-            <MascotTieuLam
-              mood={dailyPct >= 100 ? 'cheering' : 'happy'}
-              size="md"
-              theme={progress.theme}
-              message={currentQuote}
-              subMessage="Nhấn vào Tiểu Lam để đổi lời chúc nhé~"
-              onClick={handleBoopMascot}
-            />
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <MascotTieuLam
+                mood={dailyPct >= 100 ? 'cheering' : 'happy'}
+                size="md"
+                theme={progress.theme}
+                petId={progress.petId}
+                message={currentQuote}
+                subMessage={`${activePet.badgeEmoji} ${activePet.name} (${activePet.chineseName}) • Nhấn để đổi lời chúc`}
+                onClick={handleBoopMascot}
+              />
+            </div>
 
             {/* Theme Quick Picker Bar */}
             <div className="rounded-2xl border border-sky-200/80 bg-sky-50/70 p-3">
@@ -108,6 +143,22 @@ export function HomeView({
               </button>
               <button
                 type="button"
+                onClick={onOpenPetSelector}
+                className="btn-cloud inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold"
+              >
+                <PawPrint className="h-4 w-4 text-sky-500" />
+                Đổi Pet ({PETS.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenCommunity('global')}
+                className="btn-cloud inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold"
+              >
+                <MessageCircle className="h-4 w-4 text-emerald-500" />
+                Chat Tổng & Bạn Bè
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   playCuteSfx('click', progress.soundEnabled)
                   onNavigate('quiz', 'all')
@@ -115,18 +166,7 @@ export function HomeView({
                 className="btn-cloud inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold"
               >
                 <Gamepad2 className="h-4 w-4 text-sky-500" />
-                Mini-Game Ghép Từ
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playCuteSfx('click', progress.soundEnabled)
-                  onNavigate('pinyin')
-                }}
-                className="btn-cloud inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold"
-              >
-                <Sparkles className="h-4 w-4 text-amber-400" />
-                Phát Âm 4 Thanh
+                Mini-Game
               </button>
               <button
                 type="button"

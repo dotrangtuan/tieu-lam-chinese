@@ -16,6 +16,7 @@ export interface LearningProgress {
   hasSeenGuide: boolean
   voicePreset: VoicePresetId
   voiceURI: string | null
+  petId: string
 }
 
 const STORAGE_KEY = 'tieu-lam-chinese-progress-v1'
@@ -59,6 +60,7 @@ const DEFAULT_PROGRESS: LearningProgress = {
   hasSeenGuide: false,
   voicePreset: 'auto-female',
   voiceURI: null,
+  petId: 'tieu-lam',
 }
 
 function loadInitialProgress(): LearningProgress {
@@ -94,6 +96,7 @@ function loadInitialProgress(): LearningProgress {
       theme,
       voicePreset,
       voiceURI: typeof parsed.voiceURI === 'string' ? parsed.voiceURI : null,
+      petId: typeof parsed.petId === 'string' && parsed.petId ? parsed.petId : 'tieu-lam',
       streak,
       dailyXp,
       lastActiveDate: today,
@@ -232,6 +235,10 @@ export function useLearningProgress() {
     setProgress((prev) => ({ ...prev, voicePreset: 'custom', voiceURI }))
   }, [])
 
+  const setPetId = useCallback((petId: string) => {
+    setProgress((prev) => ({ ...prev, petId }))
+  }, [])
+
   const resetProgress = useCallback(() => {
     setProgress((prev) => ({
       ...DEFAULT_PROGRESS,
@@ -239,6 +246,7 @@ export function useLearningProgress() {
       hasSeenGuide: prev.hasSeenGuide,
       voicePreset: prev.voicePreset,
       voiceURI: prev.voiceURI,
+      petId: prev.petId,
       lastActiveDate: getTodayDateStr(),
     }))
   }, [])
@@ -255,6 +263,7 @@ export function useLearningProgress() {
     markGuideSeen,
     setVoicePreset,
     setCustomVoice,
+    setPetId,
     resetProgress,
   }
 }

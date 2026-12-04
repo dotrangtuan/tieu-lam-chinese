@@ -23,6 +23,7 @@ import { ThemeSwitcher } from './ThemeSwitcher'
 interface OnboardingGuideProps {
   open: boolean
   theme: ThemeId
+  petId: string
   soundEnabled: boolean
   voicePreset: VoicePresetId
   onClose: () => void
@@ -105,6 +106,7 @@ const LEARNING_MODES: {
 export function OnboardingGuide({
   open,
   theme,
+  petId,
   soundEnabled,
   voicePreset,
   onClose,
@@ -186,6 +188,7 @@ export function OnboardingGuide({
             mood={mascot.mood}
             size="sm"
             theme={theme}
+            petId={petId}
             message={mascot.message}
             subMessage={mascot.subMessage}
           />
@@ -221,10 +224,17 @@ export function OnboardingGuide({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-sky-200 bg-white px-4 py-3 text-xs font-bold text-sky-800">
-                💡 <span className="font-black">Gợi ý bắt đầu:</span> Nếu bạn mới tinh, hãy ghé qua tab{' '}
-                <strong className="text-sky-600">Phát âm</strong> 2 phút trước, rồi lật{' '}
-                <strong className="text-sky-600">Thẻ nhớ</strong> chủ đề <em>Chào hỏi & Làm quen</em> nhé!
+              <div className="rounded-2xl border border-sky-200 bg-white px-4 py-3 text-xs font-bold text-sky-800 space-y-1">
+                <div>
+                  💡 <span className="font-black">Gợi ý bắt đầu:</span> Nếu bạn mới tinh, hãy ghé qua tab{' '}
+                  <strong className="text-sky-600">Phát âm</strong> 2 phút trước, rồi lật{' '}
+                  <strong className="text-sky-600">Thẻ nhớ</strong> chủ đề <em>Chào hỏi & Làm quen</em> nhé!
+                </div>
+                <div>
+                  🐾 <span className="font-black">Thú cưng & Cộng đồng:</span> Bấm biểu tượng{' '}
+                  <strong>🐾</strong> để chọn 33 Pet (12 Con Giáp, Cung Hoàng Đạo, Marvel) và bấm{' '}
+                  <strong>🟢 đang học / Chat</strong> để vào Chat Tổng & Chat Riêng với bạn bè!
+                </div>
               </div>
             </div>
           )}
