@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ThemeId } from '../data/themes'
+import { setAudioPreferences, type VoicePresetId } from '../utils/audio'
 
 export interface LearningProgress {
   xp: number
@@ -13,10 +14,19 @@ export interface LearningProgress {
   showToneColors: boolean
   theme: ThemeId
   hasSeenGuide: boolean
+  voicePreset: VoicePresetId
+  voiceURI: string | null
 }
 
 const STORAGE_KEY = 'tieu-lam-chinese-progress-v1'
 const VALID_THEMES: ThemeId[] = ['sky', 'christmas', 'tet', 'valentine']
+const VALID_PRESETS: VoicePresetId[] = [
+  'auto-female',
+  'cute-female',
+  'warm-male',
+  'taiwan-soft',
+  'custom',
+]
 
 function getTodayDateStr(): string {
   const now = new Date()
@@ -47,6 +57,8 @@ const DEFAULT_PROGRESS: LearningProgress = {
   showToneColors: true,
   theme: 'sky',
   hasSeenGuide: false,
+  voicePreset: 'auto-female',
+  voiceURI: null,
 }
 
 function loadInitialProgress(): LearningProgress {
@@ -71,11 +83,17 @@ function loadInitialProgress(): LearningProgress {
 
     const theme: ThemeId =
       parsed.theme && VALID_THEMES.includes(parsed.theme) ? parsed.theme : 'sky'
+    const voicePreset: VoicePresetId =
+      parsed.voicePreset && VALID_PRESETS.includes(parsed.voicePreset)
+        ? parsed.voicePreset
+        : 'auto-female'
 
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
       theme,
+      voicePreset,
+      voiceURI: typeof parsed.voiceURI === 'string' ? parsed.voiceURI : null,
       streak,
       dailyXp,
       lastActiveDate: today,
@@ -127,6 +145,13 @@ export function useLearningProgress() {
       document.documentElement.setAttribute('data-theme', progress.theme)
     }
   }, [progress.theme])
+
+  useEffect(() => {
+    setAudioPreferences({
+      preset: progress.voicePreset,
+      voiceURI: progress.voiceURI,
+    })
+  }, [progress.voicePreset, progress.voiceURI])
 
   const addXp = useCallback((amount: number) => {
     if (amount <= 0) return
@@ -197,11 +222,23 @@ export function useLearningProgress() {
     setProgress((prev) => (prev.hasSeenGuide ? prev : { ...prev, hasSeenGuide: true }))
   }, [])
 
+  const setVoicePreset = useCallback((voicePreset: Exclude<VoicePresetId, 'custom'>) => {
+    setAudioPreferences({ preset: voicePreset, voiceURI: null })
+    setProgress((prev) => ({ ...prev, voicePreset, voiceURI: null }))
+  }, [])
+
+  const setCustomVoice = useCallback((voiceURI: string) => {
+    setAudioPreferences({ preset: 'custom', voiceURI })
+    setProgress((prev) => ({ ...prev, voicePreset: 'custom', voiceURI }))
+  }, [])
+
   const resetProgress = useCallback(() => {
     setProgress((prev) => ({
       ...DEFAULT_PROGRESS,
       theme: prev.theme,
       hasSeenGuide: prev.hasSeenGuide,
+      voicePreset: prev.voicePreset,
+      voiceURI: prev.voiceURI,
       lastActiveDate: getTodayDateStr(),
     }))
   }, [])
@@ -216,6 +253,8 @@ export function useLearningProgress() {
     toggleToneColors,
     setTheme,
     markGuideSeen,
+    setVoicePreset,
+    setCustomVoice,
     resetProgress,
   }
 }

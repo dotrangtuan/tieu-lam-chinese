@@ -7,6 +7,7 @@ import {
   Heart,
   HelpCircle,
   Home,
+  Mic,
   Music,
   PenTool,
   Sparkles,
@@ -23,6 +24,7 @@ import { PinyinView } from './components/PinyinView'
 import { QuizView } from './components/QuizView'
 import { SkyBackdrop } from './components/SkyBackdrop'
 import { ThemeSwitcher } from './components/ThemeSwitcher'
+import { VoiceSelectorModal } from './components/VoiceSelectorModal'
 import { WritingView } from './components/WritingView'
 import { THEMES } from './data/themes'
 import { useLearningProgress } from './hooks/useLearningProgress'
@@ -52,10 +54,13 @@ export function App() {
     toggleToneColors,
     setTheme,
     markGuideSeen,
+    setVoicePreset,
+    setCustomVoice,
     resetProgress,
   } = useLearningProgress()
 
   const [guideOpen, setGuideOpen] = useState<boolean>(() => !progress.hasSeenGuide)
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false)
 
   const handleCloseGuide = () => {
     setGuideOpen(false)
@@ -65,6 +70,11 @@ export function App() {
   const handleOpenGuide = () => {
     playCuteSfx('click', progress.soundEnabled)
     setGuideOpen(true)
+  }
+
+  const handleOpenVoiceSelector = () => {
+    playCuteSfx('click', progress.soundEnabled)
+    setVoiceModalOpen(true)
   }
 
   useEffect(() => {
@@ -153,7 +163,7 @@ export function App() {
                     playCuteSfx('click', progress.soundEnabled)
                     handleNavigate(item.id)
                   }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 py-2 text-xs font-extrabold transition-all xl:px-3.5 xl:text-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 py-2 text-xs font-extrabold transition-all xl:px-3 xl:text-sm ${
                     active ? 'btn-sky' : 'text-sky-700 hover:bg-sky-50 hover:text-sky-900'
                   }`}
                 >
@@ -191,6 +201,16 @@ export function App() {
 
             <button
               type="button"
+              onClick={handleOpenVoiceSelector}
+              title="Chọn giọng phát âm tiếng Trung"
+              aria-label="Chọn giọng phát âm"
+              className="rounded-2xl border-2 border-sky-200 bg-white p-2 text-sky-600 transition hover:bg-sky-50"
+            >
+              <Mic className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={toggleSound}
               title={progress.soundEnabled ? 'Tắt âm thanh hiệu ứng' : 'Bật âm thanh hiệu ứng'}
               className="rounded-2xl border-2 border-sky-200 bg-white p-2 text-sky-600 transition hover:bg-sky-50"
@@ -223,6 +243,7 @@ export function App() {
             onNavigate={handleNavigate}
             onChangeTheme={setTheme}
             onOpenGuide={handleOpenGuide}
+            onOpenVoiceSelector={handleOpenVoiceSelector}
           />
         )}
 
@@ -235,6 +256,7 @@ export function App() {
             onToggleMastered={toggleMastered}
             onToggleFavorite={toggleFavorite}
             onGoToWriting={handleGoToWriting}
+            onOpenVoiceSelector={handleOpenVoiceSelector}
           />
         )}
 
@@ -260,7 +282,13 @@ export function App() {
           />
         )}
 
-        {activeTab === 'pinyin' && <PinyinView progress={progress} onAddXp={addXp} />}
+        {activeTab === 'pinyin' && (
+          <PinyinView
+            progress={progress}
+            onAddXp={addXp}
+            onOpenVoiceSelector={handleOpenVoiceSelector}
+          />
+        )}
 
         {activeTab === 'notebook' && (
           <NotebookView
@@ -271,6 +299,7 @@ export function App() {
             onToggleToneColors={toggleToneColors}
             onChangeTheme={setTheme}
             onOpenGuide={handleOpenGuide}
+            onOpenVoiceSelector={handleOpenVoiceSelector}
             onResetProgress={resetProgress}
             onGoToWriting={handleGoToWriting}
           />
@@ -285,6 +314,19 @@ export function App() {
           onClose={handleCloseGuide}
           onChangeTheme={setTheme}
           onStartTab={(tab, topicId) => handleNavigate(tab, topicId)}
+        />
+      )}
+
+      {voiceModalOpen && (
+        <VoiceSelectorModal
+          open={voiceModalOpen}
+          theme={progress.theme}
+          soundEnabled={progress.soundEnabled}
+          voicePreset={progress.voicePreset}
+          voiceURI={progress.voiceURI}
+          onClose={() => setVoiceModalOpen(false)}
+          onSelectPreset={setVoicePreset}
+          onSelectCustomVoice={setCustomVoice}
         />
       )}
 

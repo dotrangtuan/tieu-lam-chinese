@@ -1,4 +1,4 @@
-import { CheckCircle2, Headphones, Sparkles, Volume2, XCircle } from 'lucide-react'
+import { CheckCircle2, Headphones, Mic, Sparkles, Volume2, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PINYIN_SOUNDS, TONES_INFO, TONE_SAMPLE_SETS } from '../data/pinyin'
 import type { LearningProgress } from '../hooks/useLearningProgress'
@@ -8,9 +8,10 @@ import { MascotTieuLam } from './MascotTieuLam'
 interface PinyinViewProps {
   progress: LearningProgress
   onAddXp: (amount: number) => void
+  onOpenVoiceSelector: () => void
 }
 
-export function PinyinView({ progress, onAddXp }: PinyinViewProps) {
+export function PinyinView({ progress, onAddXp, onOpenVoiceSelector }: PinyinViewProps) {
   const [activeSetIdx, setActiveSetIdx] = useState(0)
   const [selectedSoundGroup, setSelectedSoundGroup] = useState<'all' | 'initial' | 'final'>('all')
   const [activeSoundTip, setActiveSoundTip] = useState(PINYIN_SOUNDS[0])
@@ -64,7 +65,15 @@ export function PinyinView({ progress, onAddXp }: PinyinViewProps) {
               Tiếng Trung có 4 thanh điệu chính (và 1 thanh nhẹ). Chạm vào từng âm bên dưới để nghe sự khác biệt!
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenVoiceSelector}
+              className="btn-cloud inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold"
+            >
+              <Mic className="h-3.5 w-3.5 text-sky-500" />
+              Đổi giọng đọc
+            </button>
             {TONE_SAMPLE_SETS.map((s, idx) => (
               <button
                 key={s.base}

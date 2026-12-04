@@ -1,9 +1,9 @@
-import { BookOpen, Flame, Gamepad2, HelpCircle, PenTool, Sparkles, Star, Trophy } from 'lucide-react'
+import { BookOpen, Flame, Gamepad2, HelpCircle, Mic, PenTool, Sparkles, Star, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
 import { THEMES, type ThemeId } from '../data/themes'
 import { DAILY_XP_GOAL, getLevelInfo, type LearningProgress } from '../hooks/useLearningProgress'
-import { playCuteSfx } from '../utils/audio'
+import { playCuteSfx, VOICE_PRESETS } from '../utils/audio'
 import { ColoredPinyin } from './ColoredPinyin'
 import { MascotTieuLam } from './MascotTieuLam'
 import { SpeakButton } from './SpeakButton'
@@ -16,6 +16,7 @@ interface HomeViewProps {
   onNavigate: (tab: AppTab, topicId?: string, wordId?: string) => void
   onChangeTheme: (theme: ThemeId) => void
   onOpenGuide: () => void
+  onOpenVoiceSelector: () => void
 }
 
 function getWordOfTheDay() {
@@ -26,7 +27,13 @@ function getWordOfTheDay() {
 
 const WORD_OF_THE_DAY = getWordOfTheDay()
 
-export function HomeView({ progress, onNavigate, onChangeTheme, onOpenGuide }: HomeViewProps) {
+export function HomeView({
+  progress,
+  onNavigate,
+  onChangeTheme,
+  onOpenGuide,
+  onOpenVoiceSelector,
+}: HomeViewProps) {
   const [quoteIdx, setQuoteIdx] = useState(0)
 
   const levelInfo = getLevelInfo(progress.xp)
@@ -35,6 +42,8 @@ export function HomeView({ progress, onNavigate, onChangeTheme, onOpenGuide }: H
   const activeTheme = THEMES[progress.theme]
   const activeQuotes = activeTheme.encouragements
   const currentQuote = activeQuotes[quoteIdx % activeQuotes.length]
+  const activePresetLabel =
+    VOICE_PRESETS.find((v) => v.id === progress.voicePreset)?.name || 'Giọng tùy chọn'
 
   const handleBoopMascot = () => {
     playCuteSfx('flip', progress.soundEnabled)
@@ -118,6 +127,14 @@ export function HomeView({ progress, onNavigate, onChangeTheme, onOpenGuide }: H
               >
                 <Sparkles className="h-4 w-4 text-amber-400" />
                 Phát Âm 4 Thanh
+              </button>
+              <button
+                type="button"
+                onClick={onOpenVoiceSelector}
+                className="btn-cloud inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold"
+              >
+                <Mic className="h-4 w-4 text-sky-500" />
+                Giọng: {activePresetLabel}
               </button>
               <button
                 type="button"

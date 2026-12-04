@@ -6,6 +6,7 @@ import {
   EyeOff,
   Heart,
   Lightbulb,
+  Mic,
   PenTool,
   RotateCw,
   Shuffle,
@@ -26,6 +27,7 @@ interface FlashcardViewProps {
   onToggleMastered: (wordId: string, forceState?: boolean) => void
   onToggleFavorite: (wordId: string) => void
   onGoToWriting: (wordId: string) => void
+  onOpenVoiceSelector: () => void
 }
 
 export function FlashcardView({
@@ -36,6 +38,7 @@ export function FlashcardView({
   onToggleMastered,
   onToggleFavorite,
   onGoToWriting,
+  onOpenVoiceSelector,
 }: FlashcardViewProps) {
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
@@ -253,14 +256,24 @@ export function FlashcardView({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleShuffle}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-50"
-          >
-            <Shuffle className="h-3.5 w-3.5" />
-            Trộn thẻ
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenVoiceSelector}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-50"
+            >
+              <Mic className="h-3.5 w-3.5 text-sky-500" />
+              Đổi giọng
+            </button>
+            <button
+              type="button"
+              onClick={handleShuffle}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-50"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              Trộn thẻ
+            </button>
+          </div>
         </div>
       </div>
 
