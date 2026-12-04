@@ -75,7 +75,6 @@ export function ThemeSwitcher({
       >
         <Palette className="h-3.5 w-3.5 text-sky-500" />
         <span className="text-sm leading-none">{current.emoji}</span>
-        <span className="hidden xl:inline">{current.shortName}</span>
       </button>
 
       {open && (

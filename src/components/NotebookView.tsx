@@ -1,4 +1,4 @@
-import { CheckCircle2, Heart, PenTool, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
+import { CheckCircle2, Heart, HelpCircle, PenTool, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
 import type { ThemeId } from '../data/themes'
@@ -15,6 +15,7 @@ interface NotebookViewProps {
   onToggleSound: () => void
   onToggleToneColors: () => void
   onChangeTheme: (theme: ThemeId) => void
+  onOpenGuide: () => void
   onResetProgress: () => void
   onGoToWriting: (wordId: string) => void
 }
@@ -26,6 +27,7 @@ export function NotebookView({
   onToggleSound,
   onToggleToneColors,
   onChangeTheme,
+  onOpenGuide,
   onResetProgress,
   onGoToWriting,
 }: NotebookViewProps) {
@@ -91,6 +93,14 @@ export function NotebookView({
               }`}
             >
               🎨 Màu thanh điệu: {progress.showToneColors ? 'Bật' : 'Tắt'}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="btn-cloud inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-sky-500" />
+              Xem hướng dẫn
             </button>
           </div>
         </div>

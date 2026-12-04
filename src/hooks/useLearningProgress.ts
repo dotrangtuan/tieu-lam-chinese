@@ -12,6 +12,7 @@ export interface LearningProgress {
   soundEnabled: boolean
   showToneColors: boolean
   theme: ThemeId
+  hasSeenGuide: boolean
 }
 
 const STORAGE_KEY = 'tieu-lam-chinese-progress-v1'
@@ -45,6 +46,7 @@ const DEFAULT_PROGRESS: LearningProgress = {
   soundEnabled: true,
   showToneColors: true,
   theme: 'sky',
+  hasSeenGuide: false,
 }
 
 function loadInitialProgress(): LearningProgress {
@@ -191,10 +193,15 @@ export function useLearningProgress() {
     setProgress((prev) => ({ ...prev, theme }))
   }, [])
 
+  const markGuideSeen = useCallback(() => {
+    setProgress((prev) => (prev.hasSeenGuide ? prev : { ...prev, hasSeenGuide: true }))
+  }, [])
+
   const resetProgress = useCallback(() => {
     setProgress((prev) => ({
       ...DEFAULT_PROGRESS,
       theme: prev.theme,
+      hasSeenGuide: prev.hasSeenGuide,
       lastActiveDate: getTodayDateStr(),
     }))
   }, [])
@@ -208,6 +215,7 @@ export function useLearningProgress() {
     toggleSound,
     toggleToneColors,
     setTheme,
+    markGuideSeen,
     resetProgress,
   }
 }

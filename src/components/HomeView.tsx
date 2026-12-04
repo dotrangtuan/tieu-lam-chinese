@@ -1,4 +1,4 @@
-import { BookOpen, Flame, Gamepad2, PenTool, Sparkles, Star, Trophy } from 'lucide-react'
+import { BookOpen, Flame, Gamepad2, HelpCircle, PenTool, Sparkles, Star, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
 import { THEMES, type ThemeId } from '../data/themes'
@@ -15,6 +15,7 @@ interface HomeViewProps {
   progress: LearningProgress
   onNavigate: (tab: AppTab, topicId?: string, wordId?: string) => void
   onChangeTheme: (theme: ThemeId) => void
+  onOpenGuide: () => void
 }
 
 function getWordOfTheDay() {
@@ -25,7 +26,7 @@ function getWordOfTheDay() {
 
 const WORD_OF_THE_DAY = getWordOfTheDay()
 
-export function HomeView({ progress, onNavigate, onChangeTheme }: HomeViewProps) {
+export function HomeView({ progress, onNavigate, onChangeTheme, onOpenGuide }: HomeViewProps) {
   const [quoteIdx, setQuoteIdx] = useState(0)
 
   const levelInfo = getLevelInfo(progress.xp)
@@ -117,6 +118,14 @@ export function HomeView({ progress, onNavigate, onChangeTheme }: HomeViewProps)
               >
                 <Sparkles className="h-4 w-4 text-amber-400" />
                 Phát Âm 4 Thanh
+              </button>
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                className="btn-cloud inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold"
+              >
+                <HelpCircle className="h-4 w-4 text-sky-500" />
+                Hướng dẫn
               </button>
             </div>
           </div>

@@ -5,6 +5,7 @@ import {
   Flame,
   Gamepad2,
   Heart,
+  HelpCircle,
   Home,
   Music,
   PenTool,
@@ -17,6 +18,7 @@ import { useEffect, useState } from 'react'
 import { FlashcardView } from './components/FlashcardView'
 import { HomeView, type AppTab } from './components/HomeView'
 import { NotebookView } from './components/NotebookView'
+import { OnboardingGuide } from './components/OnboardingGuide'
 import { PinyinView } from './components/PinyinView'
 import { QuizView } from './components/QuizView'
 import { SkyBackdrop } from './components/SkyBackdrop'
@@ -49,8 +51,21 @@ export function App() {
     toggleSound,
     toggleToneColors,
     setTheme,
+    markGuideSeen,
     resetProgress,
   } = useLearningProgress()
+
+  const [guideOpen, setGuideOpen] = useState<boolean>(() => !progress.hasSeenGuide)
+
+  const handleCloseGuide = () => {
+    setGuideOpen(false)
+    markGuideSeen()
+  }
+
+  const handleOpenGuide = () => {
+    playCuteSfx('click', progress.soundEnabled)
+    setGuideOpen(true)
+  }
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -87,7 +102,7 @@ export function App() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col pb-24 lg:pb-8">
+    <div className="relative flex min-h-screen flex-col pb-24 xl:pb-8">
       <SkyBackdrop theme={progress.theme} />
 
       {/* Top Sticky Navbar */}
@@ -120,13 +135,13 @@ export function App() {
                 </span>
               </div>
               <p className="hidden text-[11px] font-bold whitespace-nowrap text-sky-500 xl:block">
-                {currentTheme.name} {currentTheme.emoji}
+                {currentTheme.shortName} {currentTheme.emoji}
               </p>
             </div>
           </button>
 
           {/* Desktop Navigation Pills */}
-          <nav aria-label="Menu chính" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Menu chính" className="hidden items-center gap-1 xl:flex">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const active = activeTab === item.id
@@ -138,7 +153,7 @@ export function App() {
                     playCuteSfx('click', progress.soundEnabled)
                     handleNavigate(item.id)
                   }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 py-2 text-xs font-extrabold transition-all lg:px-3.5 lg:text-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 py-2 text-xs font-extrabold transition-all xl:px-3.5 xl:text-sm ${
                     active ? 'btn-sky' : 'text-sky-700 hover:bg-sky-50 hover:text-sky-900'
                   }`}
                 >
@@ -186,6 +201,16 @@ export function App() {
                 <VolumeX className="h-4 w-4 text-slate-400" />
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={handleOpenGuide}
+              title="Hướng dẫn sử dụng web"
+              aria-label="Mở hướng dẫn sử dụng"
+              className="rounded-2xl border-2 border-sky-200 bg-white p-2 text-sky-600 transition hover:bg-sky-50"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -197,6 +222,7 @@ export function App() {
             progress={progress}
             onNavigate={handleNavigate}
             onChangeTheme={setTheme}
+            onOpenGuide={handleOpenGuide}
           />
         )}
 
@@ -244,21 +270,33 @@ export function App() {
             onToggleSound={toggleSound}
             onToggleToneColors={toggleToneColors}
             onChangeTheme={setTheme}
+            onOpenGuide={handleOpenGuide}
             onResetProgress={resetProgress}
             onGoToWriting={handleGoToWriting}
           />
         )}
       </main>
 
+      {guideOpen && (
+        <OnboardingGuide
+          open={guideOpen}
+          theme={progress.theme}
+          soundEnabled={progress.soundEnabled}
+          onClose={handleCloseGuide}
+          onChangeTheme={setTheme}
+          onStartTab={(tab, topicId) => handleNavigate(tab, topicId)}
+        />
+      )}
+
       {/* Footer */}
-      <footer className="mt-10 hidden text-center text-xs font-bold text-sky-600/80 lg:block">
+      <footer className="mt-10 hidden text-center text-xs font-bold text-sky-600/80 xl:block">
         Tiểu Lam 中文 • Giao diện {currentTheme.name} {currentTheme.emoji} • Học tiếng Trung dễ thương mỗi ngày
       </footer>
 
       {/* Mobile & Tablet Bottom Dock */}
       <nav
         aria-label="Menu di động"
-        className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-3xl border-2 border-sky-200 bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(14,165,233,0.22)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-3xl border-2 border-sky-200 bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(14,165,233,0.22)] backdrop-blur-md xl:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
