@@ -1,0 +1,249 @@
+import {
+  BookHeart,
+  BookOpen,
+  Cloud,
+  Flame,
+  Gamepad2,
+  Home,
+  Music,
+  PenTool,
+  Star,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { FlashcardView } from './components/FlashcardView'
+import { HomeView, type AppTab } from './components/HomeView'
+import { NotebookView } from './components/NotebookView'
+import { PinyinView } from './components/PinyinView'
+import { QuizView } from './components/QuizView'
+import { SkyBackdrop } from './components/SkyBackdrop'
+import { WritingView } from './components/WritingView'
+import { useLearningProgress } from './hooks/useLearningProgress'
+import { playCuteSfx } from './utils/audio'
+
+const NAV_ITEMS: { id: AppTab; label: string; icon: typeof Home }[] = [
+  { id: 'home', label: 'Trang chủ', icon: Home },
+  { id: 'flashcards', label: 'Thẻ nhớ', icon: BookOpen },
+  { id: 'quiz', label: 'Trò chơi', icon: Gamepad2 },
+  { id: 'writing', label: 'Tập viết', icon: PenTool },
+  { id: 'pinyin', label: 'Phát âm', icon: Music },
+  { id: 'notebook', label: 'Sổ tay', icon: BookHeart },
+]
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>('home')
+  const [selectedTopicId, setSelectedTopicId] = useState<string>('all')
+  const [writingWordId, setWritingWordId] = useState<string | undefined>(undefined)
+
+  const {
+    progress,
+    addXp,
+    toggleMastered,
+    toggleFavorite,
+    markWritten,
+    toggleSound,
+    toggleToneColors,
+    resetProgress,
+  } = useLearningProgress()
+
+  // Preload speechSynthesis voices in browsers that load them asynchronously
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices()
+    }
+  }, [])
+
+  const handleNavigate = (tab: AppTab, topicId?: string, wordId?: string) => {
+    if (topicId) setSelectedTopicId(topicId)
+    if (wordId) setWritingWordId(wordId)
+    setActiveTab(tab)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleGoToWriting = (wordId: string) => {
+    setWritingWordId(wordId)
+    setActiveTab('writing')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="relative flex min-h-screen flex-col pb-24 lg:pb-8">
+      <SkyBackdrop />
+
+      {/* Top Sticky Sky Navbar */}
+      <header className="sticky top-0 z-30 border-b-2 border-sky-200/80 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          {/* Brand Logo */}
+          <button
+            type="button"
+            onClick={() => handleNavigate('home')}
+            className="flex shrink-0 items-center gap-2.5 text-left transition-transform hover:scale-[1.02]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-sky-400 bg-gradient-to-br from-sky-300 to-sky-500 text-white shadow-[0_4px_0_#0284c7] sm:h-11 sm:w-11">
+              <Cloud className="h-5 w-5 fill-white/90 text-white sm:h-6 sm:w-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="font-[family-name:var(--font-display)] text-lg font-black tracking-tight text-sky-900 sm:text-xl">
+                  Tiểu Lam
+                </span>
+                <span className="rounded-lg bg-sky-100 px-2 py-0.5 font-[family-name:var(--font-hanzi)] text-xs font-black text-sky-600">
+                  中文
+                </span>
+              </div>
+              <p className="hidden text-[11px] font-bold whitespace-nowrap text-sky-500 xl:block">
+                Học tiếng Trung dễ thương mỗi ngày
+              </p>
+            </div>
+          </button>
+
+          {/* Desktop Navigation Pills */}
+          <nav aria-label="Menu chính" className="hidden items-center gap-1 lg:flex">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    playCuteSfx('click', progress.soundEnabled)
+                    handleNavigate(item.id)
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 py-2 text-xs font-extrabold transition-all lg:px-3.5 lg:text-sm ${
+                    active
+                      ? 'btn-sky'
+                      : 'text-sky-700 hover:bg-sky-50 hover:text-sky-900'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+
+          {/* Stats & Sound Toggle */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div
+              title="Chuỗi ngày học liên tiếp"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-2xl border-2 border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-black text-amber-600"
+            >
+              <Flame className="h-4 w-4 fill-amber-400 text-amber-500" />
+              <span>{progress.streak}</span>
+            </div>
+
+            <div
+              title="Tổng điểm kinh nghiệm"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-2xl border-2 border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-black text-sky-700"
+            >
+              <Star className="h-4 w-4 fill-sky-400 text-sky-500" />
+              <span>{progress.xp} XP</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleSound}
+              title={progress.soundEnabled ? 'Tắt âm thanh hiệu ứng' : 'Bật âm thanh hiệu ứng'}
+              className="rounded-2xl border-2 border-sky-200 bg-white p-2 text-sky-600 transition hover:bg-sky-50"
+            >
+              {progress.soundEnabled ? (
+                <Volume2 className="h-4 w-4" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-slate-400" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6">
+        {activeTab === 'home' && <HomeView progress={progress} onNavigate={handleNavigate} />}
+
+        {activeTab === 'flashcards' && (
+          <FlashcardView
+            selectedTopicId={selectedTopicId}
+            onSelectTopic={setSelectedTopicId}
+            progress={progress}
+            onAddXp={addXp}
+            onToggleMastered={toggleMastered}
+            onToggleFavorite={toggleFavorite}
+            onGoToWriting={handleGoToWriting}
+          />
+        )}
+
+        {activeTab === 'quiz' && (
+          <QuizView
+            selectedTopicId={selectedTopicId}
+            onSelectTopic={setSelectedTopicId}
+            progress={progress}
+            onAddXp={addXp}
+            onToggleMastered={toggleMastered}
+          />
+        )}
+
+        {activeTab === 'writing' && (
+          <WritingView
+            key={writingWordId ?? 'default'}
+            selectedTopicId={selectedTopicId}
+            onSelectTopic={setSelectedTopicId}
+            initialWordId={writingWordId}
+            progress={progress}
+            onAddXp={addXp}
+            onMarkWritten={markWritten}
+          />
+        )}
+
+        {activeTab === 'pinyin' && <PinyinView progress={progress} onAddXp={addXp} />}
+
+        {activeTab === 'notebook' && (
+          <NotebookView
+            progress={progress}
+            onToggleMastered={toggleMastered}
+            onToggleFavorite={toggleFavorite}
+            onToggleSound={toggleSound}
+            onToggleToneColors={toggleToneColors}
+            onResetProgress={resetProgress}
+            onGoToWriting={handleGoToWriting}
+          />
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="mt-10 hidden text-center text-xs font-bold text-sky-600/80 lg:block">
+        Tiểu Lam 中文 • Học tiếng Trung phong cách xanh thiên thanh ☁️💙
+      </footer>
+
+      {/* Mobile & Tablet Bottom Dock */}
+      <nav
+        aria-label="Menu di động"
+        className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-3xl border-2 border-sky-200 bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(14,165,233,0.22)] backdrop-blur-md lg:hidden"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon
+          const active = activeTab === item.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                playCuteSfx('click', progress.soundEnabled)
+                handleNavigate(item.id)
+              }}
+              className={`flex flex-col items-center rounded-2xl px-2.5 py-1.5 text-[10px] font-extrabold transition ${
+                active ? 'bg-sky-500 text-white shadow-sm' : 'text-sky-600'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span className="mt-0.5">{item.label}</span>
+            </button>
+          )
+        })}
+      </nav>
+    </div>
+  )
+}
+
+export default App

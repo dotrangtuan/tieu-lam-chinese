@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nunito", "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Quicksand", "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-hanzi: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-hanzi-cute: "ZCOOL KuaiLe", "Noto Sans SC", cursive, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background: linear-gradient(180deg, #dff2ff 0%, #eff9ff 48%, #f8fcff 100%);
+    color: #0f3d5e;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Kawaii Sky Blue Tactile Components */
+.card-sky {
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #cbeafe;
+  box-shadow: 0 8px 0 #cbeafe, 0 14px 28px -8px rgba(14, 165, 233, 0.16);
+}
+
+.card-sky-soft {
+  background: rgba(255, 255, 255, 0.88);
+  border: 2px solid #d8effe;
+  box-shadow: 0 6px 20px -4px rgba(56, 189, 248, 0.16);
+}
+
+.btn-sky {
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+  color: #ffffff;
+  border: 2px solid #0284c7;
+  border-bottom-width: 5px;
+  transition: transform 0.12s ease, border-bottom-width 0.12s ease, filter 0.15s ease;
+}
+
+.btn-sky:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.btn-sky:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+.btn-cloud {
+  background: #ffffff;
+  color: #0369a1;
+  border: 2px solid #bae6fd;
+  border-bottom-width: 5px;
+  transition: transform 0.12s ease, border-bottom-width 0.12s ease, background-color 0.15s ease;
+}
+
+.btn-cloud:hover:not(:disabled) {
+  background: #f0f9ff;
+  transform: translateY(-1px);
+}
+
+.btn-cloud:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+.btn-mint {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  color: #ffffff;
+  border: 2px solid #059669;
+  border-bottom-width: 5px;
+  transition: transform 0.12s ease, border-bottom-width 0.12s ease, filter 0.15s ease;
+}
+
+.btn-mint:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.btn-mint:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+.btn-sun {
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  color: #78350f;
+  border: 2px solid #d97706;
+  border-bottom-width: 5px;
+  transition: transform 0.12s ease, border-bottom-width 0.12s ease;
+}
+
+.btn-sun:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+/* 3D Flashcard Flip */
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Animations */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes driftCloud {
+  0%, 100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(18px) translateY(-5px);
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(0.9) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.12) rotate(12deg);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes happyHop {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-10px) scale(1.04, 0.97);
+  }
+  70% {
+    transform: translateY(-2px) scale(0.98, 1.02);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.2s ease-in-out infinite;
+}
+
+.animate-drift-cloud {
+  animation: driftCloud 9s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-happy-hop {
+  animation: happyHop 0.6s ease;
+}
+
+/* Custom Sky Scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e0f2fe;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #7dd3fc;
+  border-radius: 9999px;
+  border: 2px solid #e0f2fe;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
+}
