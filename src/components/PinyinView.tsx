@@ -269,6 +269,7 @@ export function PinyinView({ progress, onAddXp }: PinyinViewProps) {
           <MascotTieuLam
             mood="happy"
             size="sm"
+            theme={progress.theme}
             message={`Âm "${activeSoundTip.symbol}" (ví dụ: ${activeSoundTip.sampleHanzi} - ${activeSoundTip.samplePinyin})`}
             subMessage={activeSoundTip.viTip}
           />

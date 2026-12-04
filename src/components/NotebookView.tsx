@@ -1,10 +1,12 @@
 import { CheckCircle2, Heart, PenTool, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
+import type { ThemeId } from '../data/themes'
 import type { LearningProgress } from '../hooks/useLearningProgress'
 import { playCuteSfx } from '../utils/audio'
 import { ColoredPinyin } from './ColoredPinyin'
 import { SpeakButton } from './SpeakButton'
+import { ThemeSwitcher } from './ThemeSwitcher'
 
 interface NotebookViewProps {
   progress: LearningProgress
@@ -12,6 +14,7 @@ interface NotebookViewProps {
   onToggleFavorite: (wordId: string) => void
   onToggleSound: () => void
   onToggleToneColors: () => void
+  onChangeTheme: (theme: ThemeId) => void
   onResetProgress: () => void
   onGoToWriting: (wordId: string) => void
 }
@@ -22,6 +25,7 @@ export function NotebookView({
   onToggleFavorite,
   onToggleSound,
   onToggleToneColors,
+  onChangeTheme,
   onResetProgress,
   onGoToWriting,
 }: NotebookViewProps) {
@@ -54,10 +58,10 @@ export function NotebookView({
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-xl font-black text-sky-900">
-              Sổ Tay Từ Vựng Mây Xanh 📒
+              Sổ Tay Từ Vựng 📒
             </h2>
             <p className="text-xs font-semibold text-sky-700/80 sm:text-sm">
-              Tra cứu nhanh {VOCAB_WORDS.length} từ vựng, nghe phát âm và quản lý tiến độ học của bạn.
+              Tra cứu nhanh {VOCAB_WORDS.length} từ vựng, nghe phát âm và quản lý giao diện học tập.
             </p>
           </div>
 
@@ -91,6 +95,17 @@ export function NotebookView({
           </div>
         </div>
 
+        {/* Theme Switcher inside Notebook Settings */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-100 bg-sky-50/70 p-3">
+          <span className="text-xs font-extrabold text-sky-700">Giao diện lễ hội:</span>
+          <ThemeSwitcher
+            theme={progress.theme}
+            soundEnabled={progress.soundEnabled}
+            onChangeTheme={onChangeTheme}
+            variant="pills"
+          />
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-12">
           <div className="relative sm:col-span-5">
             <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-400" />
@@ -110,7 +125,7 @@ export function NotebookView({
               onChange={(e) => setTopicFilter(e.target.value)}
               className="w-full rounded-2xl border-2 border-sky-200 bg-white px-3.5 py-2.5 text-sm font-bold text-sky-800 focus:border-sky-400 focus:outline-none"
             >
-              <option value="all">🌈 Tất cả 6 chủ đề</option>
+              <option value="all">🌈 Tất cả {TOPICS.length} chủ đề</option>
               {TOPICS.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.emoji} {t.title}

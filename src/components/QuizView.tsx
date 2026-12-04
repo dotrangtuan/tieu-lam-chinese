@@ -318,7 +318,7 @@ export function QuizView({
 
       {/* Mascot Coach */}
       <div className="flex justify-center">
-        <MascotTieuLam mood={mascotMood} size="sm" message={mascotMsg} />
+        <MascotTieuLam mood={mascotMood} size="sm" theme={progress.theme} message={mascotMsg} />
       </div>
 
       {/* Mixed Quiz */}

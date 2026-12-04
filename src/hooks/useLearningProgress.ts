@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { ThemeId } from '../data/themes'
 
 export interface LearningProgress {
   xp: number
@@ -10,9 +11,11 @@ export interface LearningProgress {
   writtenIds: string[]
   soundEnabled: boolean
   showToneColors: boolean
+  theme: ThemeId
 }
 
 const STORAGE_KEY = 'tieu-lam-chinese-progress-v1'
+const VALID_THEMES: ThemeId[] = ['sky', 'christmas', 'tet', 'valentine']
 
 function getTodayDateStr(): string {
   const now = new Date()
@@ -41,6 +44,7 @@ const DEFAULT_PROGRESS: LearningProgress = {
   writtenIds: [],
   soundEnabled: true,
   showToneColors: true,
+  theme: 'sky',
 }
 
 function loadInitialProgress(): LearningProgress {
@@ -63,9 +67,13 @@ function loadInitialProgress(): LearningProgress {
       }
     }
 
+    const theme: ThemeId =
+      parsed.theme && VALID_THEMES.includes(parsed.theme) ? parsed.theme : 'sky'
+
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
+      theme,
       streak,
       dailyXp,
       lastActiveDate: today,
@@ -111,6 +119,12 @@ export function useLearningProgress() {
       // Ignore storage quota errors
     }
   }, [progress])
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', progress.theme)
+    }
+  }, [progress.theme])
 
   const addXp = useCallback((amount: number) => {
     if (amount <= 0) return
@@ -173,11 +187,16 @@ export function useLearningProgress() {
     setProgress((prev) => ({ ...prev, showToneColors: !prev.showToneColors }))
   }, [])
 
+  const setTheme = useCallback((theme: ThemeId) => {
+    setProgress((prev) => ({ ...prev, theme }))
+  }, [])
+
   const resetProgress = useCallback(() => {
-    setProgress({
+    setProgress((prev) => ({
       ...DEFAULT_PROGRESS,
+      theme: prev.theme,
       lastActiveDate: getTodayDateStr(),
-    })
+    }))
   }, [])
 
   return {
@@ -188,6 +207,7 @@ export function useLearningProgress() {
     markWritten,
     toggleSound,
     toggleToneColors,
+    setTheme,
     resetProgress,
   }
 }

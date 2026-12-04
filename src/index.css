@@ -7,14 +7,116 @@
   --font-hanzi-cute: "ZCOOL KuaiLe", "Noto Sans SC", cursive, sans-serif;
 }
 
+/* ==========================================
+   THEME DEFINITIONS (Sky, Christmas, Tet, Valentine)
+   ========================================== */
+
+:root,
+[data-theme="sky"] {
+  --bg-gradient: linear-gradient(180deg, #dff2ff 0%, #eff9ff 48%, #f8fcff 100%);
+  --card-shadow-color: #cbeafe;
+  --card-shadow-glow: rgba(14, 165, 233, 0.16);
+  --btn-primary-from: #38bdf8;
+  --btn-primary-to: #0ea5e9;
+  --btn-primary-border: #0284c7;
+  --btn-cloud-border: #bae6fd;
+  --btn-cloud-text: #0369a1;
+  --btn-cloud-hover: #f0f9ff;
+  --scrollbar-track: #e0f2fe;
+  --scrollbar-thumb: #7dd3fc;
+  --scrollbar-hover: #38bdf8;
+}
+
+[data-theme="christmas"] {
+  --color-sky-50: #ecfdf5;
+  --color-sky-100: #d1fae5;
+  --color-sky-200: #a7f3d0;
+  --color-sky-300: #6ee7b7;
+  --color-sky-400: #f87171;
+  --color-sky-500: #ef4444;
+  --color-sky-600: #dc2626;
+  --color-sky-700: #15803d;
+  --color-sky-800: #166534;
+  --color-sky-900: #14532d;
+  --color-sky-950: #052e16;
+
+  --bg-gradient: linear-gradient(180deg, #e3f5ec 0%, #f3fbf7 52%, #fffafa 100%);
+  --card-shadow-color: #bbf7d0;
+  --card-shadow-glow: rgba(22, 163, 74, 0.13);
+  --btn-primary-from: #f87171;
+  --btn-primary-to: #dc2626;
+  --btn-primary-border: #b91c1c;
+  --btn-cloud-border: #a7f3d0;
+  --btn-cloud-text: #15803d;
+  --btn-cloud-hover: #ecfdf5;
+  --scrollbar-track: #d1fae5;
+  --scrollbar-thumb: #6ee7b7;
+  --scrollbar-hover: #ef4444;
+}
+
+[data-theme="tet"] {
+  --color-sky-50: #fffbeb;
+  --color-sky-100: #fef3c7;
+  --color-sky-200: #fde68a;
+  --color-sky-300: #fcd34d;
+  --color-sky-400: #fb7185;
+  --color-sky-500: #e11d48;
+  --color-sky-600: #be123c;
+  --color-sky-700: #9a3412;
+  --color-sky-800: #7c2d12;
+  --color-sky-900: #5c1916;
+  --color-sky-950: #450a0a;
+
+  --bg-gradient: linear-gradient(180deg, #ffedd5 0%, #fff7ed 45%, #fffdf5 100%);
+  --card-shadow-color: #fde68a;
+  --card-shadow-glow: rgba(225, 29, 72, 0.12);
+  --btn-primary-from: #f43f5e;
+  --btn-primary-to: #e11d48;
+  --btn-primary-border: #be123c;
+  --btn-cloud-border: #fcd34d;
+  --btn-cloud-text: #9a3412;
+  --btn-cloud-hover: #fffbeb;
+  --scrollbar-track: #fef3c7;
+  --scrollbar-thumb: #fcd34d;
+  --scrollbar-hover: #f43f5e;
+}
+
+[data-theme="valentine"] {
+  --color-sky-50: #fdf2f8;
+  --color-sky-100: #fce7f3;
+  --color-sky-200: #fbcfe8;
+  --color-sky-300: #f9a8d4;
+  --color-sky-400: #f472b6;
+  --color-sky-500: #ec4899;
+  --color-sky-600: #db2777;
+  --color-sky-700: #9d174d;
+  --color-sky-800: #831843;
+  --color-sky-900: #6b1237;
+  --color-sky-950: #500724;
+
+  --bg-gradient: linear-gradient(180deg, #ffe4ef 0%, #fff0f6 48%, #fff9fb 100%);
+  --card-shadow-color: #fbcfe8;
+  --card-shadow-glow: rgba(236, 72, 153, 0.15);
+  --btn-primary-from: #f472b6;
+  --btn-primary-to: #ec4899;
+  --btn-primary-border: #be185d;
+  --btn-cloud-border: #fbcfe8;
+  --btn-cloud-text: #9d174d;
+  --btn-cloud-hover: #fdf2f8;
+  --scrollbar-track: #fce7f3;
+  --scrollbar-thumb: #f9a8d4;
+  --scrollbar-hover: #ec4899;
+}
+
 @layer base {
   body {
     font-family: var(--font-sans);
-    background: linear-gradient(180deg, #dff2ff 0%, #eff9ff 48%, #f8fcff 100%);
-    color: #0f3d5e;
+    background: var(--bg-gradient);
+    color: var(--color-sky-900);
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+    transition: background 0.35s ease, color 0.25s ease;
   }
 
   button {
@@ -22,23 +124,23 @@
   }
 }
 
-/* Kawaii Sky Blue Tactile Components */
+/* Kawaii Tactile Components */
 .card-sky {
   background: rgba(255, 255, 255, 0.94);
-  border: 2px solid #cbeafe;
-  box-shadow: 0 8px 0 #cbeafe, 0 14px 28px -8px rgba(14, 165, 233, 0.16);
+  border: 2px solid var(--card-shadow-color);
+  box-shadow: 0 8px 0 var(--card-shadow-color), 0 14px 28px -8px var(--card-shadow-glow);
 }
 
 .card-sky-soft {
   background: rgba(255, 255, 255, 0.88);
-  border: 2px solid #d8effe;
-  box-shadow: 0 6px 20px -4px rgba(56, 189, 248, 0.16);
+  border: 2px solid var(--card-shadow-color);
+  box-shadow: 0 6px 20px -4px var(--card-shadow-glow);
 }
 
 .btn-sky {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+  background: linear-gradient(180deg, var(--btn-primary-from) 0%, var(--btn-primary-to) 100%);
   color: #ffffff;
-  border: 2px solid #0284c7;
+  border: 2px solid var(--btn-primary-border);
   border-bottom-width: 5px;
   transition: transform 0.12s ease, border-bottom-width 0.12s ease, filter 0.15s ease;
 }
@@ -55,14 +157,14 @@
 
 .btn-cloud {
   background: #ffffff;
-  color: #0369a1;
-  border: 2px solid #bae6fd;
+  color: var(--btn-cloud-text);
+  border: 2px solid var(--btn-cloud-border);
   border-bottom-width: 5px;
   transition: transform 0.12s ease, border-bottom-width 0.12s ease, background-color 0.15s ease;
 }
 
 .btn-cloud:hover:not(:disabled) {
-  background: #f0f9ff;
+  background: var(--btn-cloud-hover);
   transform: translateY(-1px);
 }
 
@@ -101,6 +203,13 @@
   transform: translateY(3px);
   border-bottom-width: 2px;
 }
+
+/* Fixed Tone Semantic Colors (preserved across all seasonal themes) */
+.tone-color-1 { color: #0284c7; }
+.tone-color-2 { color: #059669; }
+.tone-color-3 { color: #7c3aed; }
+.tone-color-4 { color: #e11d48; }
+.tone-color-0 { color: #64748b; }
 
 /* 3D Flashcard Flip */
 .perspective-1000 {
@@ -141,12 +250,55 @@
 
 @keyframes twinkle {
   0%, 100% {
-    opacity: 0.4;
+    opacity: 0.45;
     transform: scale(0.9) rotate(0deg);
   }
   50% {
-    opacity: 0.95;
+    opacity: 1;
     transform: scale(1.12) rotate(12deg);
+  }
+}
+
+@keyframes gentleFall {
+  0% {
+    transform: translateY(-10vh) translateX(0px) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(105vh) translateX(24px) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes swayLantern {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes floatHeartUp {
+  0% {
+    transform: translateY(105vh) scale(0.85) rotate(-8deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-12vh) scale(1.1) rotate(10deg);
+    opacity: 0;
   }
 }
 
@@ -185,6 +337,19 @@
   animation: twinkle 3.2s ease-in-out infinite;
 }
 
+.animate-gentle-fall {
+  animation: gentleFall 12s linear infinite;
+}
+
+.animate-sway-lantern {
+  transform-origin: top center;
+  animation: swayLantern 4.5s ease-in-out infinite;
+}
+
+.animate-float-heart {
+  animation: floatHeartUp 11s ease-in-out infinite;
+}
+
 .animate-pop-in {
   animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -193,22 +358,22 @@
   animation: happyHop 0.6s ease;
 }
 
-/* Custom Sky Scrollbar */
+/* Custom Theme Scrollbar */
 ::-webkit-scrollbar {
   width: 9px;
   height: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #e0f2fe;
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #7dd3fc;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
-  border: 2px solid #e0f2fe;
+  border: 2px solid var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
+  background: var(--scrollbar-hover);
 }

@@ -1,6 +1,7 @@
 import { CheckCircle2, Eraser, Eye, EyeOff, Info, Sparkles, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
+import { THEMES } from '../data/themes'
 import type { LearningProgress } from '../hooks/useLearningProgress'
 import { playCuteSfx } from '../utils/audio'
 import { ColoredPinyin } from './ColoredPinyin'
@@ -23,9 +24,10 @@ interface Stroke {
 
 const BRUSH_COLORS = [
   { name: 'Xanh thiên thanh', hex: '#0EA5E9' },
-  { name: 'Xanh biển sâu', hex: '#0369A1' },
-  { name: 'Hồng sakura', hex: '#F43F5E' },
-  { name: 'Tím oải hương', hex: '#8B5CF6' },
+  { name: 'Đỏ lễ hội', hex: '#E11D48' },
+  { name: 'Xanh thông Noel', hex: '#15803D' },
+  { name: 'Hồng Valentine', hex: '#EC4899' },
+  { name: 'Vàng hoa mai', hex: '#D97706' },
 ]
 
 const STROKE_RULES = [
@@ -56,7 +58,8 @@ export function WritingView({
   )
   const [charIdx, setCharIdx] = useState(0)
   const [showGuide, setShowGuide] = useState(true)
-  const [brushColor, setBrushColor] = useState(BRUSH_COLORS[0].hex)
+  const activeTheme = THEMES[progress.theme]
+  const [brushColor, setBrushColor] = useState(activeTheme.defaultBrushColor)
   const [brushWidth, setBrushWidth] = useState(12)
   const [strokes, setStrokes] = useState<Stroke[]>([])
   const [savedNotice, setSavedNotice] = useState(false)
@@ -98,8 +101,8 @@ export function WritingView({
       ctx.scale(dpr, dpr)
       ctx.clearRect(0, 0, size, size)
 
-      // Mi-zi-ge sky-blue grid lines
-      ctx.strokeStyle = '#BAE6FD'
+      // Mi-zi-ge themed grid lines
+      ctx.strokeStyle = activeTheme.canvasGridMajor
       ctx.lineWidth = 1.5
       ctx.setLineDash([6, 6])
 
@@ -112,7 +115,7 @@ export function WritingView({
       ctx.stroke()
 
       // Diagonal lines
-      ctx.strokeStyle = '#E0F2FE'
+      ctx.strokeStyle = activeTheme.canvasGridMinor
       ctx.beginPath()
       ctx.moveTo(0, 0)
       ctx.lineTo(size, size)
@@ -123,7 +126,7 @@ export function WritingView({
 
       // Faint Hanzi Guide
       if (showGuide && activeChar) {
-        ctx.fillStyle = 'rgba(125, 211, 252, 0.34)'
+        ctx.fillStyle = activeTheme.canvasGuideColor
         ctx.font = `700 ${Math.round(size * 0.72)}px "Noto Sans SC", "PingFang SC", sans-serif`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -161,7 +164,7 @@ export function WritingView({
 
       ctx.restore()
     },
-    [activeChar, showGuide]
+    [activeChar, showGuide, activeTheme]
   )
 
   useEffect(() => {

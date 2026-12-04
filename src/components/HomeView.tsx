@@ -1,17 +1,20 @@
 import { BookOpen, Flame, Gamepad2, PenTool, Sparkles, Star, Trophy } from 'lucide-react'
 import { useState } from 'react'
-import { ENCOURAGEMENTS, TOPICS, VOCAB_WORDS } from '../data/curriculum'
+import { TOPICS, VOCAB_WORDS } from '../data/curriculum'
+import { THEMES, type ThemeId } from '../data/themes'
 import { DAILY_XP_GOAL, getLevelInfo, type LearningProgress } from '../hooks/useLearningProgress'
 import { playCuteSfx } from '../utils/audio'
 import { ColoredPinyin } from './ColoredPinyin'
 import { MascotTieuLam } from './MascotTieuLam'
 import { SpeakButton } from './SpeakButton'
+import { ThemeSwitcher } from './ThemeSwitcher'
 
 export type AppTab = 'home' | 'flashcards' | 'quiz' | 'writing' | 'pinyin' | 'notebook'
 
 interface HomeViewProps {
   progress: LearningProgress
   onNavigate: (tab: AppTab, topicId?: string, wordId?: string) => void
+  onChangeTheme: (theme: ThemeId) => void
 }
 
 function getWordOfTheDay() {
@@ -22,16 +25,19 @@ function getWordOfTheDay() {
 
 const WORD_OF_THE_DAY = getWordOfTheDay()
 
-export function HomeView({ progress, onNavigate }: HomeViewProps) {
+export function HomeView({ progress, onNavigate, onChangeTheme }: HomeViewProps) {
   const [quoteIdx, setQuoteIdx] = useState(0)
 
   const levelInfo = getLevelInfo(progress.xp)
   const dailyPct = Math.min(100, Math.round((progress.dailyXp / DAILY_XP_GOAL) * 100))
   const wordOfTheDay = WORD_OF_THE_DAY
+  const activeTheme = THEMES[progress.theme]
+  const activeQuotes = activeTheme.encouragements
+  const currentQuote = activeQuotes[quoteIdx % activeQuotes.length]
 
   const handleBoopMascot = () => {
     playCuteSfx('flip', progress.soundEnabled)
-    setQuoteIdx((i) => (i + 1) % ENCOURAGEMENTS.length)
+    setQuoteIdx((i) => (i + 1) % activeQuotes.length)
   }
 
   return (
@@ -39,39 +45,56 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
       {/* Hero Banner */}
       <section className="card-sky relative overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-sky-100/80" />
-        <div className="pointer-events-none absolute -bottom-10 left-1/3 h-28 w-28 rounded-full bg-cyan-50/90" />
+        <div className="pointer-events-none absolute -bottom-10 left-1/3 h-28 w-28 rounded-full bg-sky-50/90" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-4">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-1 text-xs font-extrabold text-sky-600">
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                <span>Học Tiếng Trung Dễ Thương Mỗi Ngày</span>
+                <span>{activeTheme.badgeText}</span>
               </span>
               <h1 className="mt-2.5 font-[family-name:var(--font-display)] text-2xl font-black tracking-tight text-sky-950 sm:text-3xl">
-                Xin chào! Cùng <span className="text-sky-500">Tiểu Lam</span> học tiếng Trung nhé ☁️
+                {activeTheme.heroGreeting}
               </h1>
+              <p className="mt-1 text-xs font-bold text-sky-700/85 sm:text-sm">
+                {activeTheme.heroSub}
+              </p>
             </div>
 
             <MascotTieuLam
               mood={dailyPct >= 100 ? 'cheering' : 'happy'}
               size="md"
-              message={ENCOURAGEMENTS[quoteIdx]}
+              theme={progress.theme}
+              message={currentQuote}
               subMessage="Nhấn vào Tiểu Lam để đổi lời chúc nhé~"
               onClick={handleBoopMascot}
             />
+
+            {/* Theme Quick Picker Bar */}
+            <div className="rounded-2xl border border-sky-200/80 bg-sky-50/70 p-3">
+              <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-sky-600">
+                Chọn giao diện theo mùa lễ hội 🎨
+              </div>
+              <ThemeSwitcher
+                theme={progress.theme}
+                soundEnabled={progress.soundEnabled}
+                onChangeTheme={onChangeTheme}
+                variant="pills"
+              />
+            </div>
 
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => {
                   playCuteSfx('click', progress.soundEnabled)
-                  onNavigate('flashcards', 'all')
+                  onNavigate('flashcards', progress.theme === 'sky' ? 'all' : 'festivals')
                 }}
                 className="btn-sky inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-extrabold"
               >
                 <BookOpen className="h-4 w-4" />
-                Học Thẻ Ngay
+                {progress.theme === 'sky' ? 'Học Thẻ Ngay' : 'Học Từ Lễ Hội Ngay'}
               </button>
               <button
                 type="button"
@@ -118,7 +141,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
                 </div>
                 <div className="h-3.5 w-full overflow-hidden rounded-full border border-sky-200 bg-sky-100/80 p-0.5">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-sky-400 via-sky-500 to-emerald-400 transition-all duration-500"
                     style={{ width: `${dailyPct}%` }}
                   />
                 </div>
@@ -149,30 +172,47 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
               </div>
             </div>
 
-            {/* Word of the day */}
-            <div className="rounded-2xl border-2 border-sky-200/80 bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-700">
-                  ☁️ Từ vựng hôm nay
-                </span>
-                <SpeakButton text={wordOfTheDay.hanzi} size="sm" label="Nghe" />
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-[family-name:var(--font-hanzi)] text-3xl font-black text-sky-900">
-                    {wordOfTheDay.hanzi}
-                  </div>
-                  <ColoredPinyin
-                    pinyin={wordOfTheDay.pinyin}
-                    tones={wordOfTheDay.tones}
-                    showColors={progress.showToneColors}
-                    className="mt-0.5 text-sm"
+            {/* Word of the day + Seasonal greeting */}
+            <div className="rounded-2xl border-2 border-sky-200/80 bg-white p-4 shadow-sm space-y-3">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-700">
+                    {activeTheme.emoji}{' '}
+                    {progress.theme === 'sky' ? 'Từ vựng hôm nay' : 'Câu chúc theo mùa'}
+                  </span>
+                  <SpeakButton
+                    text={progress.theme === 'sky' ? wordOfTheDay.hanzi : activeTheme.bannerWord.hanzi}
+                    size="sm"
+                    label="Nghe"
                   />
                 </div>
-                <div className="text-right">
-                  <div className="text-base font-extrabold text-sky-800">{wordOfTheDay.meaning}</div>
-                  <div className="text-xs font-bold text-sky-500">
-                    Hán-Việt: {wordOfTheDay.hanViet}
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-[family-name:var(--font-hanzi)] text-3xl font-black text-sky-900">
+                      {progress.theme === 'sky' ? wordOfTheDay.hanzi : activeTheme.bannerWord.hanzi}
+                    </div>
+                    {progress.theme === 'sky' ? (
+                      <ColoredPinyin
+                        pinyin={wordOfTheDay.pinyin}
+                        tones={wordOfTheDay.tones}
+                        showColors={progress.showToneColors}
+                        className="mt-0.5 text-sm"
+                      />
+                    ) : (
+                      <div className="mt-0.5 text-sm font-extrabold text-sky-600">
+                        {activeTheme.bannerWord.pinyin}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-base font-extrabold text-sky-800">
+                      {progress.theme === 'sky' ? wordOfTheDay.meaning : activeTheme.bannerWord.meaning}
+                    </div>
+                    {progress.theme === 'sky' && (
+                      <div className="text-xs font-bold text-sky-500">
+                        Hán-Việt: {wordOfTheDay.hanViet}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -186,7 +226,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-xl font-black text-sky-900 sm:text-2xl">
-              Lộ Trình 6 Chủ Đề Mây Xanh ☁️
+              Lộ Trình {TOPICS.length} Chủ Đề Dễ Thương {activeTheme.emoji}
             </h2>
             <p className="text-sm font-semibold text-sky-700/80">
               Chọn một chủ đề bạn thích để lật thẻ nhớ, chơi trắc nghiệm hoặc tập viết chữ Hán!
@@ -245,7 +285,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
                 <div className="mt-4 space-y-3 pt-2">
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-sky-100">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-400 transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-sky-400 to-sky-500 transition-all duration-500"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

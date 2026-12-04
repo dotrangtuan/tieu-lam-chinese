@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import type { ThemeId } from '../data/themes'
 
 export type MascotMood = 'happy' | 'excited' | 'thinking' | 'sad' | 'cheering'
 
 interface MascotTieuLamProps {
   mood?: MascotMood
   size?: 'sm' | 'md' | 'lg'
+  theme?: ThemeId
   message?: string
   subMessage?: string
   onClick?: () => void
@@ -17,15 +19,51 @@ const SIZE_MAP = {
   lg: 'w-32 h-32',
 }
 
+const HOOD_PALETTES: Record<
+  ThemeId,
+  { hood: string; earInner: string; stroke: string; aura: string; bow: string }
+> = {
+  sky: {
+    hood: '#7DD3FC',
+    earInner: '#E0F2FE',
+    stroke: '#0284C7',
+    aura: 'bg-sky-200/70',
+    bow: '#38BDF8',
+  },
+  christmas: {
+    hood: '#A7F3D0',
+    earInner: '#ECFDF5',
+    stroke: '#15803D',
+    aura: 'bg-emerald-200/70',
+    bow: '#EF4444',
+  },
+  tet: {
+    hood: '#FDE68A',
+    earInner: '#FFFBEB',
+    stroke: '#B45309',
+    aura: 'bg-amber-200/70',
+    bow: '#E11D48',
+  },
+  valentine: {
+    hood: '#FBCFE8',
+    earInner: '#FDF2F8',
+    stroke: '#BE185D',
+    aura: 'bg-pink-200/75',
+    bow: '#EC4899',
+  },
+}
+
 export function MascotTieuLam({
   mood = 'happy',
   size = 'md',
+  theme = 'sky',
   message,
   subMessage,
   onClick,
   className = '',
 }: MascotTieuLamProps) {
   const [hopping, setHopping] = useState(false)
+  const palette = HOOD_PALETTES[theme]
 
   const handleClick = () => {
     setHopping(true)
@@ -43,36 +81,102 @@ export function MascotTieuLam({
           hopping ? 'animate-happy-hop' : 'animate-float-slow'
         }`}
       >
-        {/* Soft aura behind mascot */}
-        <span className="absolute inset-1 rounded-full bg-sky-200/70 blur-md transition-transform group-hover:scale-110" />
+        <span
+          className={`absolute inset-1 rounded-full blur-md transition-transform group-hover:scale-110 ${palette.aura}`}
+        />
         <svg
           viewBox="0 0 140 140"
-          className="relative h-full w-full drop-shadow-[0_6px_12px_rgba(14,165,233,0.22)]"
+          className="relative h-full w-full drop-shadow-[0_6px_12px_rgba(14,165,233,0.18)]"
         >
-          {/* Fluffy sky-blue cloud hood ears */}
-          <circle cx="38" cy="40" r="18" fill="#7DD3FC" stroke="#0284C7" strokeWidth="4" />
-          <circle cx="102" cy="40" r="18" fill="#7DD3FC" stroke="#0284C7" strokeWidth="4" />
-          <circle cx="38" cy="40" r="9.5" fill="#E0F2FE" />
-          <circle cx="102" cy="40" r="9.5" fill="#E0F2FE" />
+          {/* Fluffy hood ears */}
+          <circle cx="38" cy="40" r="18" fill={palette.hood} stroke={palette.stroke} strokeWidth="4" />
+          <circle cx="102" cy="40" r="18" fill={palette.hood} stroke={palette.stroke} strokeWidth="4" />
+          <circle cx="38" cy="40" r="9.5" fill={palette.earInner} />
+          <circle cx="102" cy="40" r="9.5" fill={palette.earInner} />
 
-          {/* Sky-blue hood outer puff */}
-          <ellipse cx="70" cy="78" rx="48" ry="44" fill="#7DD3FC" stroke="#0284C7" strokeWidth="4" />
+          {/* Outer hood puff */}
+          <ellipse cx="70" cy="78" rx="48" ry="44" fill={palette.hood} stroke={palette.stroke} strokeWidth="4" />
 
           {/* Little cream cloud face */}
-          <ellipse cx="70" cy="82" rx="38" ry="33" fill="#FFFFFF" stroke="#0284C7" strokeWidth="3.2" />
+          <ellipse cx="70" cy="82" rx="38" ry="33" fill="#FFFFFF" stroke={palette.stroke} strokeWidth="3.2" />
 
-          {/* Top tiny star hairpin */}
-          <path
-            d="M70 22 L73.3 30.2 L82 30.7 L75.2 36.2 L77.4 44.8 L70 39.9 L62.6 44.8 L64.8 36.2 L58 30.7 L66.7 30.2 Z"
-            fill="#FDE047"
-            stroke="#0284C7"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
+          {/* Head Accessory by Theme */}
+          {theme === 'sky' && (
+            <path
+              d="M70 22 L73.3 30.2 L82 30.7 L75.2 36.2 L77.4 44.8 L70 39.9 L62.6 44.8 L64.8 36.2 L58 30.7 L66.7 30.2 Z"
+              fill="#FDE047"
+              stroke={palette.stroke}
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {theme === 'christmas' && (
+            <g>
+              {/* Santa Hat */}
+              <path
+                d="M44 43 Q66 6 100 22 Q92 38 96 44 Z"
+                fill="#EF4444"
+                stroke="#991B1B"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <rect
+                x="41"
+                y="38"
+                width="58"
+                height="12"
+                rx="6"
+                fill="#FFFFFF"
+                stroke="#991B1B"
+                strokeWidth="2.6"
+              />
+              <circle cx="101" cy="22" r="7" fill="#FFFFFF" stroke="#991B1B" strokeWidth="2.5" />
+            </g>
+          )}
+
+          {theme === 'tet' && (
+            <g>
+              {/* Cute Red & Gold Mandarin Cap */}
+              <path
+                d="M44 44 Q70 16 96 44 Z"
+                fill="#E11D48"
+                stroke="#9F1239"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <rect
+                x="42"
+                y="40"
+                width="56"
+                height="9"
+                rx="4.5"
+                fill="#FBBF24"
+                stroke="#B45309"
+                strokeWidth="2.4"
+              />
+              <circle cx="70" cy="23" r="6" fill="#FDE047" stroke="#B45309" strokeWidth="2.2" />
+              <circle cx="70" cy="34" r="4.5" fill="#FDE047" stroke="#9F1239" strokeWidth="1.8" />
+            </g>
+          )}
+
+          {theme === 'valentine' && (
+            <g>
+              {/* Cute Heart Crown */}
+              <path
+                d="M70 43 C70 43 54 32 54 23 C54 17.5 58.5 14 63 14 C66.5 14 69 16.5 70 19 C71 16.5 73.5 14 77 14 C81.5 14 86 17.5 86 23 C86 32 70 43 70 43 Z"
+                fill="#EC4899"
+                stroke="#9D174D"
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="62" cy="22" r="2.2" fill="#FCE7F3" />
+            </g>
+          )}
 
           {/* Cheeks */}
-          <ellipse cx="44" cy="89" rx="7" ry="4" fill="#FDA4AF" opacity="0.85" />
-          <ellipse cx="96" cy="89" rx="7" ry="4" fill="#FDA4AF" opacity="0.85" />
+          <ellipse cx="44" cy="89" rx="7" ry="4" fill="#FDA4AF" opacity="0.88" />
+          <ellipse cx="96" cy="89" rx="7" ry="4" fill="#FDA4AF" opacity="0.88" />
 
           {/* Eyes by mood */}
           {mood === 'excited' || mood === 'cheering' ? (
@@ -164,15 +268,15 @@ export function MascotTieuLam({
             />
           )}
 
-          {/* Cute sky-blue bow tie */}
+          {/* Cute themed bow tie */}
           <path
             d="M70 112 L57 105 L57 119 Z M70 112 L83 105 L83 119 Z"
-            fill="#38BDF8"
-            stroke="#0284C7"
+            fill={palette.bow}
+            stroke={palette.stroke}
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
-          <circle cx="70" cy="112" r="4.5" fill="#FDE047" stroke="#0284C7" strokeWidth="2.2" />
+          <circle cx="70" cy="112" r="4.5" fill="#FDE047" stroke={palette.stroke} strokeWidth="2.2" />
 
           {/* Extra cheering sparkles */}
           {mood === 'cheering' && (
@@ -186,7 +290,6 @@ export function MascotTieuLam({
 
       {message && (
         <div className="animate-pop-in relative max-w-md rounded-2xl border-2 border-sky-200 bg-white/95 px-4 py-2.5 shadow-[0_4px_14px_rgba(14,165,233,0.12)]">
-          {/* Speech bubble pointer */}
           <div className="absolute top-1/2 -left-2 h-3.5 w-3.5 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-sky-200 bg-white" />
           <p className="text-sm font-bold text-sky-900 leading-snug">{message}</p>
           {subMessage && (

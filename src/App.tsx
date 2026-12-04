@@ -4,9 +4,11 @@ import {
   Cloud,
   Flame,
   Gamepad2,
+  Heart,
   Home,
   Music,
   PenTool,
+  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -18,7 +20,9 @@ import { NotebookView } from './components/NotebookView'
 import { PinyinView } from './components/PinyinView'
 import { QuizView } from './components/QuizView'
 import { SkyBackdrop } from './components/SkyBackdrop'
+import { ThemeSwitcher } from './components/ThemeSwitcher'
 import { WritingView } from './components/WritingView'
+import { THEMES } from './data/themes'
 import { useLearningProgress } from './hooks/useLearningProgress'
 import { playCuteSfx } from './utils/audio'
 
@@ -44,10 +48,10 @@ export function App() {
     markWritten,
     toggleSound,
     toggleToneColors,
+    setTheme,
     resetProgress,
   } = useLearningProgress()
 
-  // Preload speechSynthesis voices in browsers that load them asynchronously
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.getVoices()
@@ -67,11 +71,26 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const currentTheme = THEMES[progress.theme]
+
+  const renderBrandIcon = () => {
+    if (progress.theme === 'christmas') {
+      return <Sparkles className="h-5 w-5 text-white sm:h-6 sm:w-6" />
+    }
+    if (progress.theme === 'tet') {
+      return <span className="text-lg leading-none sm:text-xl">🏮</span>
+    }
+    if (progress.theme === 'valentine') {
+      return <Heart className="h-5 w-5 fill-white/95 text-white sm:h-6 sm:w-6" />
+    }
+    return <Cloud className="h-5 w-5 fill-white/90 text-white sm:h-6 sm:w-6" />
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col pb-24 lg:pb-8">
-      <SkyBackdrop />
+      <SkyBackdrop theme={progress.theme} />
 
-      {/* Top Sticky Sky Navbar */}
+      {/* Top Sticky Navbar */}
       <header className="sticky top-0 z-30 border-b-2 border-sky-200/80 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           {/* Brand Logo */}
@@ -80,8 +99,16 @@ export function App() {
             onClick={() => handleNavigate('home')}
             className="flex shrink-0 items-center gap-2.5 text-left transition-transform hover:scale-[1.02]"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-sky-400 bg-gradient-to-br from-sky-300 to-sky-500 text-white shadow-[0_4px_0_#0284c7] sm:h-11 sm:w-11">
-              <Cloud className="h-5 w-5 fill-white/90 text-white sm:h-6 sm:w-6" />
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 text-white sm:h-11 sm:w-11"
+              style={{
+                background:
+                  'linear-gradient(135deg, var(--btn-primary-from), var(--btn-primary-to))',
+                borderColor: 'var(--btn-primary-border)',
+                boxShadow: '0 4px 0 var(--btn-primary-border)',
+              }}
+            >
+              {renderBrandIcon()}
             </div>
             <div>
               <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -93,7 +120,7 @@ export function App() {
                 </span>
               </div>
               <p className="hidden text-[11px] font-bold whitespace-nowrap text-sky-500 xl:block">
-                Học tiếng Trung dễ thương mỗi ngày
+                {currentTheme.name} {currentTheme.emoji}
               </p>
             </div>
           </button>
@@ -112,9 +139,7 @@ export function App() {
                     handleNavigate(item.id)
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 py-2 text-xs font-extrabold transition-all lg:px-3.5 lg:text-sm ${
-                    active
-                      ? 'btn-sky'
-                      : 'text-sky-700 hover:bg-sky-50 hover:text-sky-900'
+                    active ? 'btn-sky' : 'text-sky-700 hover:bg-sky-50 hover:text-sky-900'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -124,8 +149,15 @@ export function App() {
             })}
           </nav>
 
-          {/* Stats & Sound Toggle */}
+          {/* Theme Switcher, Stats & Sound Toggle */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <ThemeSwitcher
+              theme={progress.theme}
+              soundEnabled={progress.soundEnabled}
+              onChangeTheme={setTheme}
+              variant="dropdown"
+            />
+
             <div
               title="Chuỗi ngày học liên tiếp"
               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-2xl border-2 border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-black text-amber-600"
@@ -160,7 +192,13 @@ export function App() {
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6">
-        {activeTab === 'home' && <HomeView progress={progress} onNavigate={handleNavigate} />}
+        {activeTab === 'home' && (
+          <HomeView
+            progress={progress}
+            onNavigate={handleNavigate}
+            onChangeTheme={setTheme}
+          />
+        )}
 
         {activeTab === 'flashcards' && (
           <FlashcardView
@@ -205,6 +243,7 @@ export function App() {
             onToggleFavorite={toggleFavorite}
             onToggleSound={toggleSound}
             onToggleToneColors={toggleToneColors}
+            onChangeTheme={setTheme}
             onResetProgress={resetProgress}
             onGoToWriting={handleGoToWriting}
           />
@@ -213,7 +252,7 @@ export function App() {
 
       {/* Footer */}
       <footer className="mt-10 hidden text-center text-xs font-bold text-sky-600/80 lg:block">
-        Tiểu Lam 中文 • Học tiếng Trung phong cách xanh thiên thanh ☁️💙
+        Tiểu Lam 中文 • Giao diện {currentTheme.name} {currentTheme.emoji} • Học tiếng Trung dễ thương mỗi ngày
       </footer>
 
       {/* Mobile & Tablet Bottom Dock */}

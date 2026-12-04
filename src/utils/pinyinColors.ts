@@ -1,9 +1,9 @@
 export const TONE_COLOR_CLASSES: Record<number, string> = {
-  1: 'text-sky-600',
-  2: 'text-emerald-600',
-  3: 'text-violet-600',
-  4: 'text-rose-500',
-  0: 'text-slate-500',
+  1: 'tone-color-1',
+  2: 'tone-color-2',
+  3: 'tone-color-3',
+  4: 'tone-color-4',
+  0: 'tone-color-0',
 }
 
 export const TONE_BADGE_CLASSES: Record<number, string> = {
