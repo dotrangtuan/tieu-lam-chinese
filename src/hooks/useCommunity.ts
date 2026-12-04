@@ -1,343 +1,600 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  extractChineseSegment,
-  generateBuddyReply,
-  INITIAL_GLOBAL_MESSAGES,
-  INITIAL_PRIVATE_CHATS,
-  STUDY_PEERS,
-  type ChatMessage,
-  type StudyPeer,
-} from '../data/community'
+  limitToLast,
+  onDisconnect,
+  onValue,
+  orderByChild,
+  push,
+  query,
+  ref,
+  serverTimestamp,
+  set,
+  update,
+} from 'firebase/database'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { extractChineseSegment, generateBuddyReply, type StudyPeer } from '../data/community'
+import { rtdb } from '../lib/firebase'
 
-interface CommunityState {
-  nickname: string
-  friends: StudyPeer[]
-  globalMessages: ChatMessage[]
-  privateChats: Record<string, ChatMessage[]>
-  unreadByFriend: Record<string, number>
+export interface OnlineLearner {
+  clientId: string
+  friendCode: string
+  name: string
+  petId: string
+  level: number
+  topic: string
+  lastSeen: number
 }
 
-const COMMUNITY_STORAGE_KEY = 'tieu-lam-community-v1'
-const CHANNEL_NAME = 'tieu-lam-chinese-sync'
-const TAB_ID = `tab-${Math.random().toString(36).slice(2, 9)}`
+export interface FriendContact {
+  friendCode: string
+  name: string
+  petId: string
+  isAi?: boolean
+  topic?: string
+  lastText?: string
+  lastTimestamp?: number
+}
 
-function loadInitialCommunity(): CommunityState {
-  const starterFriends = STUDY_PEERS.filter((p) => p.isStarterFriend)
-  const fallback: CommunityState = {
-    nickname: 'Bạn nhỏ',
-    friends: starterFriends,
-    globalMessages: INITIAL_GLOBAL_MESSAGES,
-    privateChats: INITIAL_PRIVATE_CHATS,
-    unreadByFriend: {},
+export interface RealtimeMessage {
+  id: string
+  senderId: string
+  senderFriendCode: string
+  senderName: string
+  senderPetId: string
+  text: string
+  chineseText?: string
+  pinyin?: string
+  viHint?: string
+  timestamp: number
+  isSelf?: boolean
+}
+
+const COMMUNITY_STORAGE_KEY = 'tieu-lam-realtime-profile-v1'
+const AI_BUDDY_CODE = 'AI-TIEULAM'
+const CLIENT_ID = `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
+const AI_STUDY_PEER: StudyPeer = {
+  id: AI_BUDDY_CODE,
+  name: 'Tiểu Lam (AI Luyện Nói)',
+  petId: 'tieu-lam',
+  level: 5,
+  topic: 'Trợ lý luyện hội thoại',
+  isOnline: true,
+  bio: 'Luôn online để bạn luyện tập nhắn tin tiếng Trung mọi lúc ✨',
+}
+
+function generateFriendCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let out = ''
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)]
   }
-  if (typeof window === 'undefined') return fallback
+  return `TL-${out}`
+}
+
+export function getPrivateRoomId(codeA: string, codeB: string): string {
+  return [codeA.trim().toUpperCase(), codeB.trim().toUpperCase()].sort().join('__')
+}
+
+interface StoredCommunityProfile {
+  friendCode: string
+  nickname: string
+  friends: FriendContact[]
+  aiMessages: RealtimeMessage[]
+  unreadByCode: Record<string, number>
+}
+
+const INITIAL_AI_MESSAGES: RealtimeMessage[] = [
+  {
+    id: 'ai-welcome-1',
+    senderId: AI_BUDDY_CODE,
+    senderFriendCode: AI_BUDDY_CODE,
+    senderName: 'Tiểu Lam (AI Luyện Nói)',
+    senderPetId: 'tieu-lam',
+    text: 'Chào bạn! Khi chưa có bạn bè online, bạn có thể luyện nhắn tiếng Trung với mình hoặc chia sẻ Mã Bạn Bè để chat thật với bạn bè nhé!',
+    chineseText: '你好，我们一起练习中文吧！',
+    pinyin: 'Nǐ hǎo, wǒmen yìqǐ liànxí Zhōngwén ba!',
+    viHint: 'Xin chào, chúng mình cùng luyện tiếng Trung nhé!',
+    timestamp: Date.now() - 60000,
+  },
+]
+
+function loadStoredProfile(): StoredCommunityProfile {
+  const defaultProfile: StoredCommunityProfile = {
+    friendCode: generateFriendCode(),
+    nickname: 'Bạn nhỏ',
+    friends: [
+      {
+        friendCode: AI_BUDDY_CODE,
+        name: 'Tiểu Lam (AI Luyện Nói)',
+        petId: 'tieu-lam',
+        isAi: true,
+        topic: 'Luyện giao tiếp 24/7',
+      },
+    ],
+    aiMessages: INITIAL_AI_MESSAGES,
+    unreadByCode: {},
+  }
+
+  if (typeof window === 'undefined') return defaultProfile
   try {
     const raw = window.localStorage.getItem(COMMUNITY_STORAGE_KEY)
-    if (!raw) return fallback
-    const parsed = JSON.parse(raw) as Partial<CommunityState>
+    if (!raw) return defaultProfile
+    const parsed = JSON.parse(raw) as Partial<StoredCommunityProfile>
+    const friendCode =
+      typeof parsed.friendCode === 'string' && /^TL-[A-Z0-9]{4,8}$/.test(parsed.friendCode)
+        ? parsed.friendCode
+        : defaultProfile.friendCode
+    const nickname =
+      typeof parsed.nickname === 'string' && parsed.nickname.trim()
+        ? parsed.nickname.trim().slice(0, 24)
+        : 'Bạn nhỏ'
+    const friends =
+      Array.isArray(parsed.friends) && parsed.friends.length > 0
+        ? parsed.friends
+        : defaultProfile.friends
+
+    if (!friends.some((f) => f.friendCode === AI_BUDDY_CODE)) {
+      friends.push(defaultProfile.friends[0])
+    }
+
     return {
-      nickname: typeof parsed.nickname === 'string' && parsed.nickname.trim() ? parsed.nickname : 'Bạn nhỏ',
-      friends: Array.isArray(parsed.friends) && parsed.friends.length ? parsed.friends : starterFriends,
-      globalMessages:
-        Array.isArray(parsed.globalMessages) && parsed.globalMessages.length
-          ? parsed.globalMessages
-          : INITIAL_GLOBAL_MESSAGES,
-      privateChats: parsed.privateChats || INITIAL_PRIVATE_CHATS,
-      unreadByFriend: parsed.unreadByFriend || {},
+      friendCode,
+      nickname,
+      friends,
+      aiMessages:
+        Array.isArray(parsed.aiMessages) && parsed.aiMessages.length > 0
+          ? parsed.aiMessages
+          : INITIAL_AI_MESSAGES,
+      unreadByCode: parsed.unreadByCode || {},
     }
   } catch {
-    return fallback
+    return defaultProfile
   }
 }
 
-type SyncEvent =
-  | { type: 'heartbeat'; tabId: string; ts: number }
-  | { type: 'global-msg'; msg: ChatMessage }
-  | { type: 'private-msg'; friendId: string; msg: ChatMessage }
+function loadInitialState(): { profile: StoredCommunityProfile; invitedCode: string | null } {
+  const base = loadStoredProfile()
+  if (typeof window === 'undefined') {
+    return { profile: base, invitedCode: null }
+  }
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const inviteCode = params.get('addFriend')?.trim().toUpperCase()
+    const inviteName = params.get('name')?.trim().slice(0, 24)
+    if (inviteCode && /^TL-[A-Z0-9]{4,8}$/.test(inviteCode) && inviteCode !== base.friendCode) {
+      const exists = base.friends.some((f) => f.friendCode === inviteCode)
+      const nextFriends = exists
+        ? base.friends
+        : [
+            {
+              friendCode: inviteCode,
+              name: inviteName || `Bạn (${inviteCode})`,
+              petId: 'tieu-lam',
+            },
+            ...base.friends,
+          ]
+      return {
+        profile: { ...base, friends: nextFriends },
+        invitedCode: inviteCode,
+      }
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+  return { profile: base, invitedCode: null }
+}
 
-export function useCommunity(activePetId: string) {
-  const [state, setState] = useState<CommunityState>(loadInitialCommunity)
-  const [openTabsCount, setOpenTabsCount] = useState(1)
-  const [basePeerDrift, setBasePeerDrift] = useState(0)
+export function useCommunity(activePetId: string, level: number, currentTopicLabel: string) {
+  const [initialState] = useState(loadInitialState)
+  const [profile, setProfile] = useState<StoredCommunityProfile>(initialState.profile)
+  const [onlineLearners, setOnlineLearners] = useState<OnlineLearner[]>([])
+  const [globalMessages, setGlobalMessages] = useState<RealtimeMessage[]>([])
+  const [roomMessagesState, setRoomMessagesState] = useState<{
+    roomId: string
+    messages: RealtimeMessage[]
+  }>({ roomId: '', messages: [] })
+  const [activeFriendCode, setActiveFriendCode] = useState<string>(
+    initialState.invitedCode || AI_BUDDY_CODE
+  )
+  const [connected, setConnected] = useState<boolean>(false)
+  const [invitedOnLoad] = useState<string | null>(initialState.invitedCode)
+  const clientIdRef = useRef<string>(CLIENT_ID)
 
-  const tabIdRef = useRef(TAB_ID)
-  const activePeersMapRef = useRef<Map<string, number>>(new Map())
-  const channelRef = useRef<BroadcastChannel | null>(null)
-
-  // Save community data locally
+  // Persist local profile & friend list
   useEffect(() => {
     try {
-      window.localStorage.setItem(COMMUNITY_STORAGE_KEY, JSON.stringify(state))
+      window.localStorage.setItem(COMMUNITY_STORAGE_KEY, JSON.stringify(profile))
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
-  }, [state])
+  }, [profile])
 
-  // Real-time multi-tab synchronization via BroadcastChannel + subtle ambient study-room counter
+  // Clean ?addFriend= query param after reading it cleanly on initial state
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (!invitedOnLoad || typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    params.delete('addFriend')
+    params.delete('name')
+    const nextSearch = params.toString()
+    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+    window.history.replaceState({}, '', cleanUrl)
+  }, [invitedOnLoad])
 
-    const tabId = tabIdRef.current
-    activePeersMapRef.current.set(tabId, Date.now())
+  // 1. Firebase Realtime Presence (real connected users count + onDisconnect cleanup)
+  useEffect(() => {
+    const clientId = clientIdRef.current
+    const presenceRef = ref(rtdb, `presence/${clientId}`)
+    const connectedRef = ref(rtdb, '.info/connected')
 
-    const recomputeTabs = () => {
-      const cutoff = Date.now() - 10000
-      for (const [id, ts] of activePeersMapRef.current.entries()) {
-        if (ts < cutoff) activePeersMapRef.current.delete(id)
-      }
-      setOpenTabsCount(Math.max(1, activePeersMapRef.current.size))
+    const writePresence = () => {
+      set(presenceRef, {
+        clientId,
+        friendCode: profile.friendCode,
+        name: profile.nickname.slice(0, 24),
+        petId: activePetId,
+        level,
+        topic: currentTopicLabel.slice(0, 60),
+        lastSeen: Date.now(),
+      }).catch(() => {})
     }
 
-    let channel: BroadcastChannel | null = null
-    if ('BroadcastChannel' in window) {
-      channel = new BroadcastChannel(CHANNEL_NAME)
-      channelRef.current = channel
-      channel.onmessage = (event: MessageEvent<SyncEvent>) => {
-        const data = event.data
-        if (!data) return
-        if (data.type === 'heartbeat') {
-          activePeersMapRef.current.set(data.tabId, data.ts)
-          recomputeTabs()
-        } else if (data.type === 'global-msg') {
-          setState((prev) => {
-            if (prev.globalMessages.some((m) => m.id === data.msg.id)) return prev
-            return {
-              ...prev,
-              globalMessages: [...prev.globalMessages, { ...data.msg, isSelf: false }].slice(-60),
-            }
-          })
-        } else if (data.type === 'private-msg') {
-          setState((prev) => {
-            const list = prev.privateChats[data.friendId] || []
-            if (list.some((m) => m.id === data.msg.id)) return prev
-            return {
-              ...prev,
-              privateChats: {
-                ...prev.privateChats,
-                [data.friendId]: [...list, { ...data.msg, isSelf: false }].slice(-60),
-              },
-            }
-          })
-        }
+    const unsubConnected = onValue(connectedRef, (snap) => {
+      const isConn = Boolean(snap.val())
+      setConnected(isConn)
+      if (isConn) {
+        onDisconnect(presenceRef)
+          .remove()
+          .then(() => writePresence())
+          .catch(() => writePresence())
       }
-      channel.postMessage({ type: 'heartbeat', tabId, ts: Date.now() } satisfies SyncEvent)
-    }
+    })
 
-    const heartbeatTimer = window.setInterval(() => {
-      const now = Date.now()
-      activePeersMapRef.current.set(tabId, now)
-      channelRef.current?.postMessage({ type: 'heartbeat', tabId, ts: now } satisfies SyncEvent)
-      recomputeTabs()
-    }, 3500)
-
-    const driftTimer = window.setInterval(() => {
-      setBasePeerDrift((prev) => {
-        const delta = Math.random() > 0.5 ? 1 : -1
-        return Math.max(-2, Math.min(4, prev + delta))
-      })
-    }, 16000)
+    const heartbeat = window.setInterval(() => {
+      writePresence()
+    }, 30000)
 
     return () => {
-      window.clearInterval(heartbeatTimer)
-      window.clearInterval(driftTimer)
-      channel?.close()
-      channelRef.current = null
+      window.clearInterval(heartbeat)
+      unsubConnected()
     }
+  }, [profile.friendCode, profile.nickname, activePetId, level, currentTopicLabel])
+
+  // Listen to all online learners
+  useEffect(() => {
+    const allPresenceRef = ref(rtdb, 'presence')
+    return onValue(allPresenceRef, (snapshot) => {
+      const raw = snapshot.val() as Record<string, OnlineLearner> | null
+      if (!raw) {
+        setOnlineLearners([])
+        return
+      }
+      const cutoff = Date.now() - 120000
+      const list = Object.values(raw).filter((entry) => entry && entry.lastSeen >= cutoff)
+      // Sort self first, then newest
+      list.sort((a, b) => {
+        if (a.clientId === clientIdRef.current) return -1
+        if (b.clientId === clientIdRef.current) return 1
+        return b.lastSeen - a.lastSeen
+      })
+      setOnlineLearners(list)
+    })
   }, [])
 
-  const onlineBuddiesCount = useMemo(
-    () => STUDY_PEERS.filter((p) => p.isOnline).length + 11 + basePeerDrift,
-    [basePeerDrift]
-  )
+  // 2. Listen to Global Chat (/global_messages)
+  useEffect(() => {
+    const globalQuery = query(
+      ref(rtdb, 'global_messages'),
+      orderByChild('timestamp'),
+      limitToLast(60)
+    )
+    return onValue(globalQuery, (snapshot) => {
+      const raw = snapshot.val() as Record<string, Omit<RealtimeMessage, 'id'>> | null
+      if (!raw) {
+        setGlobalMessages([])
+        return
+      }
+      const list: RealtimeMessage[] = Object.entries(raw)
+        .map(([id, val]) => ({
+          ...val,
+          id,
+          isSelf: val.senderFriendCode === profile.friendCode,
+        }))
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))
+      setGlobalMessages(list)
+    })
+  }, [profile.friendCode])
 
-  // Total live learners = open real browser tabs + active study-room buddies
-  const totalOnlineLearners = openTabsCount + onlineBuddiesCount
+  // 3. Listen to User Inbox (/user_inboxes/{myFriendCode}) so incoming private messages auto-add/notify
+  useEffect(() => {
+    const inboxRef = ref(rtdb, `user_inboxes/${profile.friendCode}`)
+    return onValue(inboxRef, (snapshot) => {
+      const raw = snapshot.val() as Record<
+        string,
+        {
+          fromCode: string
+          fromName: string
+          fromPetId: string
+          lastText: string
+          timestamp: number
+        }
+      > | null
+      if (!raw) return
+
+      setProfile((prev) => {
+        let changed = false
+        const nextFriends = [...prev.friends]
+        const nextUnread = { ...prev.unreadByCode }
+
+        for (const item of Object.values(raw)) {
+          if (!item || item.fromCode === prev.friendCode) continue
+          const idx = nextFriends.findIndex((f) => f.friendCode === item.fromCode)
+          if (idx === -1) {
+            changed = true
+            nextFriends.unshift({
+              friendCode: item.fromCode,
+              name: item.fromName,
+              petId: item.fromPetId,
+              lastText: item.lastText,
+              lastTimestamp: item.timestamp,
+            })
+            nextUnread[item.fromCode] = (nextUnread[item.fromCode] || 0) + 1
+          } else {
+            const existing = nextFriends[idx]
+            if (
+              existing.lastTimestamp !== item.timestamp ||
+              existing.name !== item.fromName ||
+              existing.petId !== item.fromPetId
+            ) {
+              changed = true
+              nextFriends[idx] = {
+                ...existing,
+                name: item.fromName,
+                petId: item.fromPetId,
+                lastText: item.lastText,
+                lastTimestamp: item.timestamp,
+              }
+              if (activeFriendCode !== item.fromCode) {
+                nextUnread[item.fromCode] = (nextUnread[item.fromCode] || 0) + 1
+              }
+            }
+          }
+        }
+
+        if (!changed) return prev
+        return {
+          ...prev,
+          friends: nextFriends,
+          unreadByCode: nextUnread,
+        }
+      })
+    })
+  }, [profile.friendCode, activeFriendCode])
+
+  // 4. Listen to active Private Room (/private_rooms/{roomId}/messages)
+  const currentRoomId =
+    activeFriendCode && activeFriendCode !== AI_BUDDY_CODE
+      ? getPrivateRoomId(profile.friendCode, activeFriendCode)
+      : ''
+
+  useEffect(() => {
+    if (!currentRoomId) return
+    const roomQuery = query(
+      ref(rtdb, `private_rooms/${currentRoomId}/messages`),
+      orderByChild('timestamp'),
+      limitToLast(60)
+    )
+    return onValue(roomQuery, (snapshot) => {
+      const raw = snapshot.val() as Record<string, Omit<RealtimeMessage, 'id'>> | null
+      if (!raw) {
+        setRoomMessagesState({ roomId: currentRoomId, messages: [] })
+        return
+      }
+      const list: RealtimeMessage[] = Object.entries(raw)
+        .map(([id, val]) => ({
+          ...val,
+          id,
+          isSelf: val.senderFriendCode === profile.friendCode,
+        }))
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))
+      setRoomMessagesState({ roomId: currentRoomId, messages: list })
+    })
+  }, [currentRoomId, profile.friendCode])
+
+  // Real count of unique online learners (or sessions if multiple tabs)
+  const totalOnlineLearners = Math.max(onlineLearners.length, connected ? 1 : 0)
 
   const totalUnread = useMemo(
-    () => Object.values(state.unreadByFriend).reduce((sum, n) => sum + n, 0),
-    [state.unreadByFriend]
+    () => Object.values(profile.unreadByCode).reduce((sum, n) => sum + n, 0),
+    [profile.unreadByCode]
   )
 
   const setNickname = useCallback((name: string) => {
-    const cleaned = name.trim() || 'Bạn nhỏ'
-    setState((prev) => ({ ...prev, nickname: cleaned }))
+    const cleaned = name.trim().slice(0, 24) || 'Bạn nhỏ'
+    setProfile((prev) => ({ ...prev, nickname: cleaned }))
   }, [])
 
-  const addFriend = useCallback((peerOrName: StudyPeer | string) => {
-    let targetPeer: StudyPeer
-    if (typeof peerOrName === 'string') {
-      const cleanName = peerOrName.trim()
-      if (!cleanName) return null
-      const existingByIdOrName = STUDY_PEERS.find(
-        (p) => p.name.toLowerCase() === cleanName.toLowerCase()
-      )
-      targetPeer = existingByIdOrName || {
-        id: `friend-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36).slice(-3)}`,
-        name: cleanName,
-        petId: 'west-aquarius',
-        level: 2,
-        topic: 'Giao tiếp hàng ngày',
-        isOnline: true,
-        bio: 'Bạn học mới được thêm vào danh sách ✨',
+  const addFriendByCode = useCallback(
+    (codeInput: string, optionalName?: string, optionalPetId?: string): string | null => {
+      const cleanCode = codeInput.trim().toUpperCase()
+      if (!/^TL-[A-Z0-9]{4,8}$/.test(cleanCode)) {
+        return null
       }
-    } else {
-      targetPeer = peerOrName
-    }
+      if (cleanCode === profile.friendCode) {
+        return null
+      }
 
-    setState((prev) => {
-      const exists = prev.friends.some((f) => f.id === targetPeer.id)
-      const nextFriends = exists ? prev.friends : [targetPeer, ...prev.friends]
-      const existingHistory = prev.privateChats[targetPeer.id] || []
-      const nextHistory =
-        existingHistory.length > 0
-          ? existingHistory
-          : [
-              {
-                id: `welcome-${Date.now()}`,
-                senderId: targetPeer.id,
-                senderName: targetPeer.name,
-                senderPetId: targetPeer.petId,
-                text: `Chào ${prev.nickname}! Tụi mình vừa kết bạn rồi đó, cùng luyện nói tiếng Trung nhé!`,
-                chineseText: '你好，很高兴和你做朋友！',
-                pinyin: 'Nǐ hǎo, hěn gāoxìng hé nǐ zuò péngyou!',
-                viHint: 'Xin chào, rất vui được làm bạn với bạn!',
-                timestamp: Date.now(),
-              },
-            ]
+      const onlineMatch = onlineLearners.find((l) => l.friendCode === cleanCode)
+      const resolvedName = optionalName || onlineMatch?.name || `Bạn (${cleanCode})`
+      const resolvedPet = optionalPetId || onlineMatch?.petId || 'tieu-lam'
+
+      setProfile((prev) => {
+        const idx = prev.friends.findIndex((f) => f.friendCode === cleanCode)
+        if (idx >= 0) {
+          const updated = [...prev.friends]
+          updated[idx] = {
+            ...updated[idx],
+            name: optionalName || onlineMatch?.name || updated[idx].name,
+            petId: optionalPetId || onlineMatch?.petId || updated[idx].petId,
+          }
+          return { ...prev, friends: updated }
+        }
+        return {
+          ...prev,
+          friends: [
+            {
+              friendCode: cleanCode,
+              name: resolvedName,
+              petId: resolvedPet,
+            },
+            ...prev.friends,
+          ],
+        }
+      })
+
+      setActiveFriendCode(cleanCode)
+      return cleanCode
+    },
+    [onlineLearners, profile.friendCode]
+  )
+
+  const markFriendRead = useCallback((friendCode: string) => {
+    setProfile((prev) => {
+      if (!prev.unreadByCode[friendCode]) return prev
       return {
         ...prev,
-        friends: nextFriends,
-        privateChats: {
-          ...prev.privateChats,
-          [targetPeer.id]: nextHistory,
-        },
-      }
-    })
-    return targetPeer.id
-  }, [])
-
-  const markFriendRead = useCallback((friendId: string) => {
-    setState((prev) => {
-      if (!prev.unreadByFriend[friendId]) return prev
-      return {
-        ...prev,
-        unreadByFriend: {
-          ...prev.unreadByFriend,
-          [friendId]: 0,
+        unreadByCode: {
+          ...prev.unreadByCode,
+          [friendCode]: 0,
         },
       }
     })
   }, [])
+
+  const selectFriend = useCallback(
+    (friendCode: string) => {
+      setActiveFriendCode(friendCode)
+      markFriendRead(friendCode)
+    },
+    [markFriendRead]
+  )
 
   const sendGlobalMessage = useCallback(
-    (rawText: string) => {
-      const text = rawText.trim()
+    async (rawText: string) => {
+      const text = rawText.trim().slice(0, 400)
       if (!text) return
-
-      const msg: ChatMessage = {
-        id: `gm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        senderId: tabIdRef.current,
-        senderName: state.nickname,
+      const chineseText = extractChineseSegment(text)
+      const payload: Record<string, unknown> = {
+        senderId: clientIdRef.current,
+        senderFriendCode: profile.friendCode,
+        senderName: profile.nickname,
         senderPetId: activePetId,
         text,
-        chineseText: extractChineseSegment(text),
-        timestamp: Date.now(),
-        isSelf: true,
+        timestamp: serverTimestamp(),
       }
-
-      setState((prev) => ({
-        ...prev,
-        globalMessages: [...prev.globalMessages, msg].slice(-60),
-      }))
-      channelRef.current?.postMessage({ type: 'global-msg', msg } satisfies SyncEvent)
-
-      // Friendly study buddy replies in Chat Tổng to keep practice interactive
-      const onlineBuddies = STUDY_PEERS.filter((p) => p.isOnline)
-      const responder = onlineBuddies[Math.floor(Math.random() * onlineBuddies.length)]
-      if (responder) {
-        window.setTimeout(() => {
-          const replyBody = generateBuddyReply(text, responder)
-          const replyMsg: ChatMessage = {
-            ...replyBody,
-            id: `gm-reply-${Date.now()}`,
-            timestamp: Date.now(),
-          }
-          setState((prev) => ({
-            ...prev,
-            globalMessages: [...prev.globalMessages, replyMsg].slice(-60),
-          }))
-        }, 900)
+      if (chineseText) {
+        payload.chineseText = chineseText
       }
+      await push(ref(rtdb, 'global_messages'), payload)
     },
-    [activePetId, state.nickname]
+    [activePetId, profile.friendCode, profile.nickname]
   )
 
   const sendPrivateMessage = useCallback(
-    (friendId: string, rawText: string) => {
-      const text = rawText.trim()
+    async (targetFriendCode: string, rawText: string) => {
+      const text = rawText.trim().slice(0, 400)
       if (!text) return
 
-      const msg: ChatMessage = {
-        id: `pm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        senderId: tabIdRef.current,
-        senderName: state.nickname,
-        senderPetId: activePetId,
-        text,
-        chineseText: extractChineseSegment(text),
-        timestamp: Date.now(),
-        isSelf: true,
-      }
-
-      setState((prev) => {
-        const currentList = prev.privateChats[friendId] || []
-        return {
-          ...prev,
-          privateChats: {
-            ...prev.privateChats,
-            [friendId]: [...currentList, msg].slice(-60),
-          },
+      // Special AI practice friend (runs locally when user wants to practice solo)
+      if (targetFriendCode === AI_BUDDY_CODE) {
+        const userMsg: RealtimeMessage = {
+          id: `ai-u-${Date.now()}`,
+          senderId: clientIdRef.current,
+          senderFriendCode: profile.friendCode,
+          senderName: profile.nickname,
+          senderPetId: activePetId,
+          text,
+          chineseText: extractChineseSegment(text),
+          timestamp: Date.now(),
+          isSelf: true,
         }
-      })
-      channelRef.current?.postMessage({ type: 'private-msg', friendId, msg } satisfies SyncEvent)
+        setProfile((prev) => ({
+          ...prev,
+          aiMessages: [...prev.aiMessages, userMsg].slice(-60),
+        }))
 
-      const targetFriend = state.friends.find((f) => f.id === friendId)
-      if (targetFriend) {
         window.setTimeout(() => {
-          const replyBody = generateBuddyReply(text, targetFriend)
-          const replyMsg: ChatMessage = {
-            ...replyBody,
-            id: `pm-reply-${Date.now()}`,
+          const reply = generateBuddyReply(text, AI_STUDY_PEER)
+          const aiMsg: RealtimeMessage = {
+            id: `ai-r-${Date.now()}`,
+            senderId: AI_BUDDY_CODE,
+            senderFriendCode: AI_BUDDY_CODE,
+            senderName: reply.senderName,
+            senderPetId: reply.senderPetId,
+            text: reply.text,
+            chineseText: reply.chineseText,
+            pinyin: reply.pinyin,
+            viHint: reply.viHint,
             timestamp: Date.now(),
           }
-          setState((prev) => {
-            const currentList = prev.privateChats[friendId] || []
-            return {
-              ...prev,
-              privateChats: {
-                ...prev.privateChats,
-                [friendId]: [...currentList, replyMsg].slice(-60),
-              },
-            }
-          })
-        }, 800)
+          setProfile((prev) => ({
+            ...prev,
+            aiMessages: [...prev.aiMessages, aiMsg].slice(-60),
+          }))
+        }, 650)
+        return
       }
+
+      // Real human-to-human Firebase Realtime Database private room
+      const roomId = getPrivateRoomId(profile.friendCode, targetFriendCode)
+      const chineseText = extractChineseSegment(text)
+      const payload: Record<string, unknown> = {
+        senderId: clientIdRef.current,
+        senderFriendCode: profile.friendCode,
+        senderName: profile.nickname,
+        senderPetId: activePetId,
+        text,
+        timestamp: serverTimestamp(),
+      }
+      if (chineseText) {
+        payload.chineseText = chineseText
+      }
+      await push(ref(rtdb, `private_rooms/${roomId}/messages`), payload)
+
+      // Notify recipient's inbox so they receive the message thread automatically
+      await update(ref(rtdb, `user_inboxes/${targetFriendCode}/${profile.friendCode}`), {
+        fromCode: profile.friendCode,
+        fromName: profile.nickname,
+        fromPetId: activePetId,
+        lastText: text,
+        timestamp: Date.now(),
+      })
     },
-    [activePetId, state.friends, state.nickname]
+    [activePetId, profile.friendCode, profile.nickname]
   )
 
+  const activeRoomMessages =
+    roomMessagesState.roomId === currentRoomId ? roomMessagesState.messages : []
+
+  const currentPrivateMessages =
+    activeFriendCode === AI_BUDDY_CODE ? profile.aiMessages : activeRoomMessages
+
   return {
-    nickname: state.nickname,
+    connected,
+    clientId: CLIENT_ID,
+    friendCode: profile.friendCode,
+    nickname: profile.nickname,
     setNickname,
-    friends: state.friends,
-    peers: STUDY_PEERS,
-    globalMessages: state.globalMessages,
-    privateChats: state.privateChats,
-    unreadByFriend: state.unreadByFriend,
-    totalUnread,
-    openTabsCount,
+    friends: profile.friends,
+    onlineLearners,
     totalOnlineLearners,
-    addFriend,
-    markFriendRead,
+    globalMessages,
+    activeFriendCode,
+    currentPrivateMessages,
+    unreadByCode: profile.unreadByCode,
+    totalUnread,
+    invitedOnLoad,
+    addFriendByCode,
+    selectFriend,
     sendGlobalMessage,
     sendPrivateMessage,
   }

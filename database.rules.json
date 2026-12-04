@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "presence": {
+      ".read": true,
+      "$clientId": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['clientId', 'friendCode', 'name', 'petId', 'level', 'topic', 'lastSeen']) && newData.child('clientId').isString() && newData.child('clientId').val() == $clientId && newData.child('friendCode').isString() && newData.child('friendCode').val().matches(/^TL-[A-Z0-9]{4,8}$/) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 24 && newData.child('petId').isString() && newData.child('petId').val().length <= 32 && newData.child('level').isNumber() && newData.child('topic').isString() && newData.child('topic').val().length <= 60 && newData.child('lastSeen').isNumber()"
+      }
+    },
+    "global_messages": {
+      ".read": true,
+      ".indexOn": ["timestamp"],
+      "$msgId": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['senderId', 'senderFriendCode', 'senderName', 'senderPetId', 'text', 'timestamp']) && newData.child('senderId').isString() && newData.child('senderFriendCode').isString() && newData.child('senderName').isString() && newData.child('senderName').val().length >= 1 && newData.child('senderName').val().length <= 24 && newData.child('senderPetId').isString() && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 400 && newData.child('timestamp').isNumber()"
+      }
+    },
+    "private_rooms": {
+      "$roomId": {
+        "messages": {
+          ".read": true,
+          ".indexOn": ["timestamp"],
+          "$msgId": {
+            ".write": "!data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['senderId', 'senderFriendCode', 'senderName', 'senderPetId', 'text', 'timestamp']) && newData.child('senderId').isString() && newData.child('senderFriendCode').isString() && newData.child('senderName').isString() && newData.child('senderName').val().length >= 1 && newData.child('senderName').val().length <= 24 && newData.child('senderPetId').isString() && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 400 && newData.child('timestamp').isNumber()"
+          }
+        }
+      }
+    },
+    "user_inboxes": {
+      "$myFriendCode": {
+        ".read": true,
+        "$fromFriendCode": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['fromCode', 'fromName', 'fromPetId', 'lastText', 'timestamp']) && newData.child('fromCode').isString() && newData.child('fromCode').val() == $fromFriendCode && newData.child('fromName').isString() && newData.child('fromName').val().length >= 1 && newData.child('fromName').val().length <= 24 && newData.child('fromPetId').isString() && newData.child('lastText').isString() && newData.child('lastText').val().length <= 400 && newData.child('timestamp').isNumber()"
+        }
+      }
+    }
+  }
+}

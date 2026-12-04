@@ -34,7 +34,7 @@ import { WritingView } from './components/WritingView'
 import { getPetById } from './data/pets'
 import { THEMES } from './data/themes'
 import { useCommunity } from './hooks/useCommunity'
-import { useLearningProgress } from './hooks/useLearningProgress'
+import { getLevelInfo, useLearningProgress } from './hooks/useLearningProgress'
 import { playCuteSfx, subscribeAudioStatus, type AudioStatus } from './utils/audio'
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: typeof Home }[] = [
@@ -67,13 +67,17 @@ export function App() {
     resetProgress,
   } = useLearningProgress()
 
-  const community = useCommunity(progress.petId)
+  const levelInfo = getLevelInfo(progress.xp)
+  const currentTabLabel = NAV_ITEMS.find((i) => i.id === activeTab)?.label || 'Trang chủ'
+  const community = useCommunity(progress.petId, levelInfo.level, currentTabLabel)
 
   const [guideOpen, setGuideOpen] = useState<boolean>(() => !progress.hasSeenGuide)
   const [voiceModalOpen, setVoiceModalOpen] = useState(false)
   const [petModalOpen, setPetModalOpen] = useState(false)
-  const [communityOpen, setCommunityOpen] = useState(false)
-  const [communityInitialTab, setCommunityInitialTab] = useState<CommunityTab>('global')
+  const [communityOpen, setCommunityOpen] = useState<boolean>(() => Boolean(community.invitedOnLoad))
+  const [communityInitialTab, setCommunityInitialTab] = useState<CommunityTab>(() =>
+    community.invitedOnLoad ? 'private' : 'global'
+  )
   const [audioErrorMsg, setAudioErrorMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -377,6 +381,11 @@ export function App() {
       >
         <MessageCircle className="h-4 w-4" />
         <span>Chat Tổng & Bạn Bè ({community.totalOnlineLearners})</span>
+        {community.totalUnread > 0 && (
+          <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+            {community.totalUnread}
+          </span>
+        )}
       </button>
 
       {/* Footer */}
@@ -458,20 +467,23 @@ export function App() {
           initialTab={communityInitialTab}
           theme={progress.theme}
           soundEnabled={progress.soundEnabled}
+          connected={community.connected}
+          clientId={community.clientId}
+          friendCode={community.friendCode}
           activePetId={progress.petId}
           nickname={community.nickname}
           friends={community.friends}
-          peers={community.peers}
-          globalMessages={community.globalMessages}
-          privateChats={community.privateChats}
-          unreadByFriend={community.unreadByFriend}
-          openTabsCount={community.openTabsCount}
+          onlineLearners={community.onlineLearners}
           totalOnlineLearners={community.totalOnlineLearners}
+          globalMessages={community.globalMessages}
+          activeFriendCode={community.activeFriendCode}
+          currentPrivateMessages={community.currentPrivateMessages}
+          unreadByCode={community.unreadByCode}
           onClose={() => setCommunityOpen(false)}
           onChangeNickname={community.setNickname}
           onOpenPetSelector={handleOpenPetSelector}
-          onAddFriend={community.addFriend}
-          onMarkFriendRead={community.markFriendRead}
+          onAddFriendByCode={community.addFriendByCode}
+          onSelectFriend={community.selectFriend}
           onSendGlobal={community.sendGlobalMessage}
           onSendPrivate={community.sendPrivateMessage}
         />
